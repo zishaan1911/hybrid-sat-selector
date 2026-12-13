@@ -386,6 +386,68 @@ def _view(graph: LiteralClauseGraph, fraction: float, seed: int) -> GraphTensors
     return to_tensors(subsample_graph(graph, budget, seed=seed))
 
 
+def _contrastive_backward(
+    model: _ContrastiveModel,
+    first: list[GraphTensors],
+    second: list[GraphTensors],
+    config: TrainConfig,
+    device: torch.device,
+) -> torch.Tensor:
+    """Accumulate the NT-Xent gradient of one batch of view pairs; returns the loss."""
+    loss = nt_xent(
+        model(collate_tensors(first).to(device)),
+        model(collate_tensors(second).to(device)),
+        config.contrastive_temperature,
+    )
+    loss.backward()
+    return loss.detach()
+
+
+def _rng_state(device: torch.device) -> tuple:
+    return torch.get_rng_state(), (
+        torch.cuda.get_rng_state(device) if device.type == "cuda" else None
+    )
+
+
+def _set_rng_state(state: tuple, device: torch.device) -> None:
+    torch.set_rng_state(state[0])
+    if state[1] is not None:
+        torch.cuda.set_rng_state(state[1], device)
+
+
+def _contrastive_backward_cached(
+    model: _ContrastiveModel,
+    first: list[GraphTensors],
+    second: list[GraphTensors],
+    config: TrainConfig,
+    device: torch.device,
+) -> torch.Tensor:
+    """The same gradient as `_contrastive_backward`, holding one graph's activations at a time.
+
+    NT-Xent couples every view in the batch, but only through the embeddings: the encoder
+    treats each graph independently. So (1) embed every view without autograd, (2)
+    backpropagate the loss to those embeddings only, (3) re-embed one view at a time with
+    autograd and push its slice of that gradient through the encoder. The random state is
+    replayed in (3) so dropout draws the same masks as in (1). This is the gradient-cache
+    construction of Gao et al. (2021).
+    """
+    views = [*first, *second]
+    states, embeddings = [], []
+    with torch.no_grad():
+        for view in views:
+            states.append(_rng_state(device))
+            embeddings.append(model(collate_tensors([view]).to(device)))
+    z = torch.cat(embeddings).requires_grad_()
+    loss = nt_xent(z[: len(first)], z[len(first) :], config.contrastive_temperature)
+    loss.backward()
+    after = _rng_state(device)
+    for view, state, grad in zip(views, states, z.grad.split(1)):
+        _set_rng_state(state, device)
+        model(collate_tensors([view]).to(device)).backward(grad)
+    _set_rng_state(after, device)
+    return loss.detach()
+
+
 def train_contrastive(
     graphs: list[LiteralClauseGraph],
     config: TrainConfig,
@@ -422,18 +484,21 @@ def train_contrastive(
             if len(chunk) < 2:
                 continue
             seeds = rng.integers(0, 2**31 - 1, size=(len(chunk), 2))
-            first = collate_tensors(
-                [_view(graphs[i], config.view_fraction, int(s)) for i, s in zip(chunk, seeds[:, 0])]
-            ).to(device)
-            second = collate_tensors(
-                [_view(graphs[i], config.view_fraction, int(s)) for i, s in zip(chunk, seeds[:, 1])]
-            ).to(device)
-            loss = nt_xent(model(first), model(second), config.contrastive_temperature)
+            first = [_view(graphs[i], config.view_fraction, int(s)) for i, s in zip(chunk, seeds[:, 0])]
+            second = [_view(graphs[i], config.view_fraction, int(s)) for i, s in zip(chunk, seeds[:, 1])]
             optimiser.zero_grad()
-            loss.backward()
+            try:
+                loss = _contrastive_backward(model, first, second, config, device)
+            except _OutOfMemory:
+                loss = None
+            if loss is None:  # handled outside `except` so the failed step's tensors are freed
+                optimiser.zero_grad(set_to_none=True)
+                torch.cuda.empty_cache()
+                log(f"    out of GPU memory on {len(chunk)} view pairs; using one graph at a time")
+                loss = _contrastive_backward_cached(model, first, second, config, device)
             nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             optimiser.step()
-            total += float(loss.detach()) * len(chunk)
+            total += float(loss) * len(chunk)
             seen += len(chunk)
         epoch_loss = total / max(seen, 1)
         history.append({"epoch": epoch, "fit_loss": epoch_loss})

@@ -250,3 +250,58 @@ def test_out_of_memory_batch_is_split_without_changing_the_update(polarity_scena
     predicted_whole, _ = train_module.predict(whole, tensors)
     predicted_split, _ = train_module.predict(split, tensors)
     np.testing.assert_allclose(predicted_split, predicted_whole, rtol=1e-3, atol=1e-4)
+
+
+def test_contrastive_gradient_cache_matches_full_backward(polarity_scenario) -> None:
+    """One-graph-at-a-time NT-Xent gives the same gradient, dropout included."""
+    from hydrasat.models import train as train_module
+
+    scenario, graphs = polarity_scenario
+    config = TrainConfig(mode="contrastive", dim=16, rounds=2, dropout=0.3, max_clauses=None)
+    device = torch.device("cpu")
+    names = scenario.instances[:4]
+    first = [train_module._view(graphs[n], 0.6, 1 + i) for i, n in enumerate(names)]
+    second = [train_module._view(graphs[n], 0.6, 11 + i) for i, n in enumerate(names)]
+    model = train_module._ContrastiveModel(config).train()
+
+    def gradients() -> list[torch.Tensor]:
+        grads = [p.grad.clone() for p in model.parameters()]
+        model.zero_grad(set_to_none=True)
+        return grads
+
+    torch.manual_seed(5)  # reference: every view embedded separately, one backward
+    z = torch.cat([model(collate_tensors([v])) for v in [*first, *second]])
+    reference = nt_xent(z[:4], z[4:], config.contrastive_temperature)
+    reference.backward()
+    expected = gradients()
+
+    torch.manual_seed(5)
+    loss = train_module._contrastive_backward_cached(model, first, second, config, device)
+    assert float(loss) == pytest.approx(float(reference.detach()), rel=1e-5)
+    for got, want in zip(gradients(), expected):
+        torch.testing.assert_close(got, want, rtol=1e-4, atol=1e-6)
+
+
+def test_contrastive_out_of_memory_falls_back(polarity_scenario, monkeypatch) -> None:
+    from hydrasat.models import train as train_module
+
+    scenario, graphs = polarity_scenario
+    bank = [graphs[n] for n in scenario.instances[:16]]
+    config = TrainConfig(mode="contrastive", dim=16, rounds=2, epochs=2, batch_size=4,
+                         max_clauses=None, dropout=0.0, device="cpu")
+    whole = train_module.train_contrastive(bank, config)
+
+    forward = train_module._ContrastiveModel.forward
+
+    def single_graphs_only(self, batch):
+        if batch.n_graphs > 1:
+            raise train_module._OutOfMemory("CUDA out of memory (simulated)")
+        return forward(self, batch)
+
+    monkeypatch.setattr(train_module._ContrastiveModel, "forward", single_graphs_only)
+    messages: list[str] = []
+    cached = train_module.train_contrastive(bank, config, log=messages.append)
+    assert any("one graph at a time" in m for m in messages)
+    assert [r["fit_loss"] for r in cached.history] == pytest.approx(
+        [r["fit_loss"] for r in whole.history], rel=1e-4
+    )
