@@ -10,6 +10,7 @@ profile gpu on cuda; scenarios ['sat18']; 1 parallel fold job(s) x 2 thread(s)
 ==> [sat18] CNF instances (resumable; ~0.4 GB)
 # SAT18-EXP: 40 instances to fetch into data/cnf
   20/40  0.10 GB
+  FAILED sat/x.cnf.bz2: failed to fetch x.cnf.xz (abc): HTTP Error 404: NOT FOUND
   40/40  0.21 GB
 
 ==> [sat18] training: e10_gpu_sat18_supervised
@@ -43,6 +44,7 @@ def test_parse_log_tracks_stages_folds_and_epochs():
     assert progress.runs[2].epochs == [{"epoch": 1, "fit_loss": 3.5}]
     assert progress.current is progress.runs[2]
     assert not progress.finished
+    assert progress.skipped == 1 and progress.errors == []
 
 
 def test_parse_log_progress_counts_and_finish():

@@ -23,6 +23,7 @@ _EPOCH = re.compile(
     r"(?:\s+val ([\d.]+)\s+val PAR10 ([\d,.]+))?"
 )
 _TRAINED = re.compile(r"^\s+trained in (\d+)s, best epoch (\d+)")
+_SKIPPED = re.compile(r"^\s+FAILED \S+: failed to fetch|^\s+excluded ")
 _FAILED = re.compile(r"Traceback|Error:|FAILED")
 
 
@@ -53,6 +54,7 @@ class Progress:
     count: tuple[int, int] | None = None  # latest done/total inside the current stage
     runs: list[FoldRun] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    skipped: int = 0  # instances the server no longer has, or graphs over budget: expected
     finished: bool = False
 
     @property
@@ -98,6 +100,9 @@ def parse_log(text: str) -> Progress:
         if count := _COUNT.match(line):
             progress.count = (int(count.group(1)), int(count.group(2)))
             continue
+        if _SKIPPED.match(line):
+            progress.skipped += 1
+            continue
         if _FAILED.search(line):
             progress.errors.append(line.strip())
     return progress
@@ -119,7 +124,8 @@ def render(progress: Progress, fig=None, *, running: bool = True):
     done = sum(run.done for run in progress.runs)
     top.text(0, 0.95, f"HYDRA-SAT training · {state}", fontsize=15, weight="bold",
              color=colour, va="top", transform=top.transAxes)
-    top.text(0, 0.35, f"stage: {progress.stage}    ·    encoder runs finished: {done}",
+    top.text(0, 0.35, f"stage: {progress.stage}    ·    encoder runs finished: {done}"
+             + (f"    ·    instances skipped: {progress.skipped}" if progress.skipped else ""),
              fontsize=11, va="top", transform=top.transAxes)
     if progress.count and progress.count[1]:
         k, n = progress.count
