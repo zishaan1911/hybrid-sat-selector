@@ -51,6 +51,9 @@ from .gnn import LiteralClauseGNN
 
 Logger = Callable[[str], None]
 
+# torch >= 2.5 exposes the CUDA out-of-memory error at the top level.
+_OutOfMemory = getattr(torch, "OutOfMemoryError", torch.cuda.OutOfMemoryError)
+
 
 @dataclass(frozen=True)
 class TrainConfig:
@@ -217,25 +220,56 @@ def train_supervised(
     model = CostModel(cost.shape[1], config).to(device)
     optimiser = torch.optim.AdamW(model.parameters(), lr=config.lr, weight_decay=config.weight_decay)
 
+    def run_batch(chunk: np.ndarray, train: bool, parts: int) -> tuple[float, list]:
+        """One optimiser step over `chunk`, computed in `parts` micro-batches.
+
+        The loss is a mean over instances (and, for the MSE term, over solvers), and the
+        encoder normalises per node, so weighting each micro-batch's loss by its share of
+        the chunk and accumulating gradients gives the same update as one pass over the
+        whole chunk. `parts == 1` is the ordinary single pass.
+        """
+        if train:
+            optimiser.zero_grad()
+        total, predictions = 0.0, []
+        for piece in np.array_split(chunk, parts):
+            batch = collate_tensors([graphs[i] for i in piece]).to(device)
+            with torch.set_grad_enabled(train):
+                predicted, _ = model(batch)
+                loss = selection_loss(
+                    predicted, target[piece], regret_t[piece], config.loss, config.temperature
+                )
+                if train:
+                    (loss * (len(piece) / len(chunk))).backward()
+            total += float(loss.detach()) * len(piece)
+            if not train:
+                predictions.append(predicted.detach().cpu().numpy())
+            del batch, predicted, loss
+        if train:
+            nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+            optimiser.step()
+        return total, predictions
+
     def run_epoch(indices: np.ndarray, train: bool) -> tuple[float, np.ndarray]:
         model.train(train)
         total, predictions = 0.0, []
         batches = _batches(rng.permutation(indices) if train else indices, config.batch_size)
         for chunk in batches:
-            batch = collate_tensors([graphs[i] for i in chunk]).to(device)
-            with torch.set_grad_enabled(train):
-                predicted, _ = model(batch)
-                loss = selection_loss(
-                    predicted, target[chunk], regret_t[chunk], config.loss, config.temperature
-                )
-                if train:
-                    optimiser.zero_grad()
-                    loss.backward()
-                    nn.utils.clip_grad_norm_(model.parameters(), 5.0)
-                    optimiser.step()
-            total += float(loss.detach()) * len(chunk)
-            if not train:
-                predictions.append(predicted.detach().cpu().numpy())
+            # A batch of several large graphs can exceed GPU memory even when each graph
+            # fits on its own. Only then is the batch split; ordinary batches are untouched.
+            parts = 1
+            while True:
+                try:
+                    chunk_total, chunk_predictions = run_batch(chunk, train, parts)
+                    break
+                except _OutOfMemory:
+                    if parts >= len(chunk):
+                        raise
+                optimiser.zero_grad(set_to_none=True)
+                torch.cuda.empty_cache()
+                parts = min(parts * 2, len(chunk))
+                log(f"    out of GPU memory on {len(chunk)} graphs; retrying in {parts} parts")
+            total += chunk_total
+            predictions.extend(chunk_predictions)
         stacked = np.concatenate(predictions) if predictions else np.zeros((0, cost.shape[1]))
         return total / max(len(indices), 1), stacked
 
@@ -287,14 +321,29 @@ def predict(
     device = resolve_device(result.config.device)
     model = result.model.to(device).eval()
     costs, embeddings = [], []
-    for start in range(0, len(graphs), batch_size):
-        batch = collate_tensors(graphs[start : start + batch_size]).to(device)
+
+    def run(group: list[GraphTensors]) -> None:
+        batch = collate_tensors(group).to(device)
         if isinstance(model, CostModel):
             predicted, embedding = model(batch)
-            costs.append(predicted.cpu().numpy() * result.std + result.mean)
+            cost_rows = predicted.cpu().numpy() * result.std + result.mean
+            embeddings.append(embedding.cpu().numpy())
+            costs.append(cost_rows)
         else:
-            embedding = model(batch)
-        embeddings.append(embedding.cpu().numpy())
+            embeddings.append(model(batch).cpu().numpy())
+
+    for start in range(0, len(graphs), batch_size):
+        group = graphs[start : start + batch_size]
+        try:
+            run(group)
+            continue
+        except _OutOfMemory:
+            if len(group) == 1:
+                raise
+        # Inference has no cross-graph terms: one graph at a time gives the same output.
+        torch.cuda.empty_cache()
+        for graph in group:
+            run([graph])
     model.to("cpu")
     embedding_matrix = np.concatenate(embeddings)
     cost_matrix = (

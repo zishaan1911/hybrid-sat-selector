@@ -220,3 +220,33 @@ def test_device_is_not_part_of_the_experiment_identity(polarity_scenario) -> Non
         a = train_supervised(tensors, cost, TrainConfig(**{**short, "device": "cpu"}))
         b = train_supervised(tensors, cost, TrainConfig(**{**short, "device": "auto"}))
         assert [r["fit_loss"] for r in a.history] == [r["fit_loss"] for r in b.history]
+
+
+def test_out_of_memory_batch_is_split_without_changing_the_update(polarity_scenario, monkeypatch) -> None:
+    """A batch too big for the GPU is retried in micro-batches with the same gradient."""
+    from hydrasat.models import train as train_module
+
+    scenario, graphs = polarity_scenario
+    tensors = [to_tensors(graphs[name]) for name in scenario.instances[:24]]
+    cost = par_cost_matrix(scenario)[:24]
+    config = TrainConfig(**{**FAST.to_dict(), "epochs": 3, "device": "cpu"})
+    whole = train_supervised(tensors, cost, config)
+
+    forward = train_module.CostModel.forward
+
+    def small_batches_only(self, batch):
+        if batch.n_graphs > 2:
+            raise train_module._OutOfMemory("CUDA out of memory (simulated)")
+        return forward(self, batch)
+
+    monkeypatch.setattr(train_module.CostModel, "forward", small_batches_only)
+    messages: list[str] = []
+    split = train_supervised(tensors, cost, config, log=messages.append)
+
+    assert any("retrying in 4 parts" in m for m in messages)
+    assert [r["fit_loss"] for r in split.history] == pytest.approx(
+        [r["fit_loss"] for r in whole.history], rel=1e-4
+    )
+    predicted_whole, _ = train_module.predict(whole, tensors)
+    predicted_split, _ = train_module.predict(split, tensors)
+    np.testing.assert_allclose(predicted_split, predicted_whole, rtol=1e-3, atol=1e-4)

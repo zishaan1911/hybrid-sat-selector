@@ -9,8 +9,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
+
+# Graphs vary in size by orders of magnitude, which fragments PyTorch's CUDA cache until a
+# batch fails to allocate despite enough free memory in total. Expandable segments avoid
+# that. Must be set before torch initialises CUDA; ignored on CPU and Apple MPS.
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import numpy as np
 
