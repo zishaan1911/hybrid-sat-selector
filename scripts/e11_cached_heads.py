@@ -199,7 +199,7 @@ def run_split(scenario: Scenario, embeddings: dict, split: str, seed: int) -> di
 
 
 CONFIRMATORY = [
-    # Fixed before INDU's untrained and contrastive embeddings existed (see the E11 README).
+    # Fixed before any INDU embedding was evaluated (see the E11 README for the timing).
     ("C1", "Untrained-graph-clf", "Feat-clf"),
     ("C2", "Untrained-graph-clf", "Feat-clf(rf)"),
     ("C3", "Contrastive-graph-clf", "Untrained-graph-clf"),

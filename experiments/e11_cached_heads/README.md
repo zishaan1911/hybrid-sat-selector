@@ -64,8 +64,11 @@ never a hypothesis in E10 or here, so it is not claimed. It is the confirmatory 
 
 ## Pre-registered confirmatory test: SAT03-16_INDU, families held out
 
-Fixed in this commit, before E10's INDU run has produced its untrained or contrastive
-embeddings. INDU is new data for this question (E11 explored only SAT18-EXP): all 10 solvers,
+Fixed in commit `1c95b77` (2026-12-14 02:24 +08:00). **Correction to that commit's wording:**
+E10's INDU run had already written its *untrained* embedding to the cache at 02:21, three
+minutes earlier; it had not been opened or evaluated by anything in E11 when the hypotheses
+were committed. The INDU *contrastive* embedding did not exist yet. INDU is new data for this
+question (E11 explored only SAT18-EXP): all 10 solvers,
 the instances with a graph (E10's INDU report fixes the set), 259 inferred families, E10's GPU
 encoder settings (50k-clause budget, dim 64), `eval/splits.with_family_folds`, scikit-learn 1.6.1.
 
