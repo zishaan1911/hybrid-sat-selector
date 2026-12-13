@@ -53,6 +53,25 @@ def test_parse_log_progress_counts_and_finish():
     assert parse_log(LOG + "\n==> finished in 2.0 h\n").finished
 
 
+def test_resumed_session_forgets_the_interrupted_fold_and_old_errors():
+    crashed = LOG.split("==> [sat18] training: e10_gpu_sat18_contrastive")[0] + (
+        "Traceback (most recent call last):\n"
+        "torch.OutOfMemoryError: CUDA out of memory.\n"
+    )
+    resumed = crashed + (
+        "\n==> session started 2026-12-13 17:28\n"
+        "==> [sat18] CNF instances (resumable; ~0.4 GB)\n"
+        "  FAILED sat/x.cnf.bz2: failed to fetch x.cnf.xz (abc): HTTP Error 404: NOT FOUND\n"
+        "==> [sat18] training: e10_gpu_sat18_supervised\n"
+        "  supervised training on 301 graphs\n"
+        "    epoch   1  fit 1.3000  val 1.2000  val PAR10 21,000\n"
+    )
+    assert parse_log(crashed).errors
+    progress = parse_log(resumed)
+    assert [(r.number, r.done) for r in progress.runs] == [(1, True), (2, False)]
+    assert progress.errors == [] and progress.skipped == 1
+
+
 def test_render_draws_every_state():
     for text in ("", LOG, LOG + "Traceback (most recent call last):\n"):
         fig = render(parse_log(text), running=bool(text))

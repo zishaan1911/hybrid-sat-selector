@@ -73,6 +73,16 @@ def parse_log(text: str) -> Progress:
     for line in text.splitlines():
         if stage := _STAGE.match(line):
             name = stage.group(1).strip()
+            if name.startswith("session started"):
+                # A resumed session reloads finished folds silently and retrains the one
+                # that was interrupted. Forget that attempt and the old session's errors,
+                # so fold numbers and "last error" describe this session's state.
+                progress.runs = [run for run in progress.runs if run.done]
+                folds_in_config = {}
+                for run in progress.runs:
+                    folds_in_config[run.config] = folds_in_config.get(run.config, 0) + 1
+                progress.errors.clear()
+                progress.skipped = 0
             progress.stages.append(name)
             progress.count = None
             progress.finished = name.startswith("finished in")
