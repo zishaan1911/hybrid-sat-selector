@@ -198,6 +198,48 @@ def run_split(scenario: Scenario, embeddings: dict, split: str, seed: int) -> di
     }
 
 
+CONFIRMATORY = [
+    # Fixed before INDU's untrained and contrastive embeddings existed (see the E11 README).
+    ("C1", "Untrained-graph-clf", "Feat-clf"),
+    ("C2", "Untrained-graph-clf", "Feat-clf(rf)"),
+    ("C3", "Contrastive-graph-clf", "Untrained-graph-clf"),
+]
+
+
+def run_confirm(scenario: Scenario, embeddings: dict, seed: int) -> dict:
+    """The pre-registered family-held-out test on a scenario E11's exploration never saw."""
+    scenario = apply_split(scenario, "family")
+    splits = fold_indices(scenario)
+    untrained = FixedStore(embeddings["Untrained"])
+    contrastive = FixedStore(embeddings["Contrastive"])
+    factories = [
+        SBSSelector,
+        lambda: FeatureClassifier("hgb", cost_sensitive=True, seed=seed, name="Feat-clf"),
+        lambda: FeatureClassifier("rf", cost_sensitive=True, seed=seed, name="Feat-clf(rf)"),
+        lambda: FeatureRegressor(seed=seed, name="Feat-reg"),
+        lambda: EncoderRepresentationSelector(untrained, "graph", "clf", seed, "Untrained"),
+        lambda: EncoderRepresentationSelector(contrastive, "graph", "clf", seed, "Contrastive"),
+        OracleSelector,
+    ]
+    results = compare_results(scenario, factories, splits=splits)
+    by_name = {r.name: r for r in results}
+    rows = [r.summary() for r in results]
+    print(f"\n## CONFIRMATORY: {scenario.name}, family folds ({len(splits)} folds, "
+          f"n={scenario.n_instances})")
+    for row in rows:
+        print(f"  {row['selector']:<24} {row['par10']:>9,.0f}  {row['gap_closed']:>7.1%}  "
+              f"acc {row['accuracy']:.1%}")
+    comparisons = []
+    for tag, a, b in CONFIRMATORY:
+        result = paired_comparison(scenario, by_name[a].choices, by_name[b].choices, a, b)
+        comparisons.append({"hypothesis": tag, **result.to_dict()})
+        print(f"  {tag} {a} vs {b}: {result.difference:+,.0f}s  95% CI [{result.ci_low:+,.0f}, "
+              f"{result.ci_high:+,.0f}]  wins {result.wins_a}/{result.wins_b}  "
+              f"Wilcoxon p={result.p_value:.3g}  "
+              f"{'SIGNIFICANT' if result.significant else 'not significant'}")
+    return {"split": "family", "confirmatory": True, "rows": rows, "comparisons": comparisons}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--report", required=True, help="an E10 result JSON: fixes the instance set")
@@ -207,12 +249,17 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--splits", default="aslib,family")
     parser.add_argument("--fake", action="store_true", help="random embeddings (smoke test)")
+    parser.add_argument("--all-solvers", action="store_true",
+                        help="keep every solver (E10's INDU runs); default: the proposal portfolio")
+    parser.add_argument("--confirm", action="store_true",
+                        help="run only the pre-registered confirmatory test C1-C3")
     args = parser.parse_args()
 
     report = json.loads(Path(args.report).read_text(encoding="utf-8"))
     scenario = Scenario.load(args.scenario)
-    scenario = scenario.subset_algorithms(
-        [m.algorithm for m in match_portfolio(scenario) if m.algorithm])
+    if not args.all_solvers:
+        scenario = scenario.subset_algorithms(
+            [m.algorithm for m in match_portfolio(scenario) if m.algorithm])
     keep = set(report["instances"])
     scenario = scenario.subset_instances(
         np.array([name in keep for name in scenario.instances]), label="graph")
@@ -228,8 +275,9 @@ def main() -> int:
         "source_report": args.report,
         "fake": args.fake,
         "versions": {"sklearn": sklearn.__version__, "numpy": np.__version__},
-        "results": [run_split(scenario, embeddings, split, args.seed)
-                    for split in args.splits.split(",")],
+        "results": [run_confirm(scenario, embeddings, args.seed)] if args.confirm else [
+            run_split(scenario, embeddings, split, args.seed) for split in args.splits.split(",")
+        ],
     }
     if args.out:
         args.out.write_text(json.dumps(output, indent=1, default=float))
