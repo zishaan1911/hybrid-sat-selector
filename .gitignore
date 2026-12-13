@@ -50,3 +50,6 @@ venv/
 
 # One-click setup marker
 .hydrasat-setup
+
+# logo exploration workspace (final assets live in docs/brand/)
+logos/

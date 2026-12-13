@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.png">
+  <img alt="HYDRASAT" src="docs/brand/banner-light.png" width="640">
+</picture>
+
 # HYDRA-SAT
 
 **HY**brid **D**eep **R**epresentations for **A**lgorithm selection in **SAT** — a hybrid learning
