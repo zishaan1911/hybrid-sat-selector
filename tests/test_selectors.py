@@ -13,10 +13,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hsat.data.scenario import Scenario
-from hsat.eval.crossval import compare, cross_validate, fold_indices
-from hsat.eval.metrics import par_cost_matrix
-from hsat.models.selectors import (
+from hydrasat.data.scenario import Scenario
+from hydrasat.eval.crossval import compare, cross_validate, fold_indices
+from hydrasat.eval.metrics import par_cost_matrix
+from hydrasat.models.selectors import (
     FeatureClassifier,
     FeatureRegressor,
     OracleSelector,
@@ -163,7 +163,7 @@ def test_pooled_oracle_reaches_the_vbs(learnable: Scenario) -> None:
 
 # ------------------------------------------------------------ representations
 def test_representation_rejects_unknown_kinds_and_missing_embeddings() -> None:
-    from hsat.models.selectors import Representation
+    from hydrasat.models.selectors import Representation
 
     with pytest.raises(ValueError, match="unknown representation"):
         Representation("telepathy")
@@ -172,7 +172,7 @@ def test_representation_rejects_unknown_kinds_and_missing_embeddings() -> None:
 
 
 def test_hybrid_representation_concatenates(learnable: Scenario) -> None:
-    from hsat.models.selectors import Representation
+    from hydrasat.models.selectors import Representation
 
     embeddings = np.arange(learnable.n_instances * 2, dtype=float).reshape(-1, 2)
     idx = np.array([0, 5])
@@ -186,7 +186,7 @@ def test_hybrid_representation_concatenates(learnable: Scenario) -> None:
 def test_misaligned_embeddings_are_refused_not_silently_joined(learnable: Scenario) -> None:
     """A positional join against the wrong row count pairs instances with each other's
     embeddings, producing a plausible but meaningless graph-only result."""
-    from hsat.models.selectors import Representation
+    from hydrasat.models.selectors import Representation
 
     wrong = np.zeros((learnable.n_instances - 3, 4))
     with pytest.raises(ValueError, match="align by instance id"):
@@ -194,7 +194,7 @@ def test_misaligned_embeddings_are_refused_not_silently_joined(learnable: Scenar
 
 
 def test_size_representation_requires_the_columns(learnable: Scenario) -> None:
-    from hsat.models.selectors import Representation
+    from hydrasat.models.selectors import Representation
 
     with pytest.raises(KeyError, match="none of"):
         Representation("size").matrix(learnable, np.array([0]))

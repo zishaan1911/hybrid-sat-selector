@@ -12,10 +12,10 @@ pooling). Embedding alone took 6,730 s on 2 CPU cores.
 Reproduce:
 
 ```
-hsat fetch  data/SAT03-16_INDU --max-gb 20
-hsat graphs data/SAT03-16_INDU
-hsat embed  data/SAT03-16_INDU --out data/embeddings_indu.npz
-hsat ablate data/SAT03-16_INDU --embeddings data/embeddings_indu.npz
+hydrasat fetch  data/SAT03-16_INDU --max-gb 20
+hydrasat graphs data/SAT03-16_INDU
+hydrasat embed  data/SAT03-16_INDU --out data/embeddings_indu.npz
+hydrasat ablate data/SAT03-16_INDU --embeddings data/embeddings_indu.npz
 ```
 
 ## Result — 1,802 instances, 10 solvers, 10-fold CV
@@ -94,4 +94,4 @@ numbers rather than against the SBS.
 Given that embedding alone costs ~1.9 hours of CPU for one forward pass over this set,
 training belongs on the GPU machine. The rest of the pipeline is ready for it: graphs are
 cached, the encoder takes a `--dim/--rounds/--pooling` config, and swapping a trained
-checkpoint into `hsat embed` changes nothing downstream.
+checkpoint into `hydrasat embed` changes nothing downstream.

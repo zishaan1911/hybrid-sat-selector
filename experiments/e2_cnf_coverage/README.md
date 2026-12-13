@@ -7,8 +7,8 @@ rather than 100% for a reason worth recording.
 Reproduce:
 
 ```
-hsat resolve data/SAT18-EXP          # coverage report, no downloads
-hsat fetch   data/SAT18-EXP --max-gb 18
+hydrasat resolve data/SAT18-EXP          # coverage report, no downloads
+hydrasat fetch   data/SAT18-EXP --max-gb 18
 ```
 
 ## Coverage

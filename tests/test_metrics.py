@@ -17,8 +17,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hsat.data.scenario import Scenario
-from hsat.eval.metrics import (
+from hydrasat.data.scenario import Scenario
+from hydrasat.eval.metrics import (
     evaluate,
     gap_closed,
     mean_regret,
@@ -148,7 +148,7 @@ def test_oracle_share_excludes_unsolvable_instances_and_splits_ties(toy: Scenari
     i3: neither solves    -> excluded entirely (both tie at the penalty)
     i4: both cost 5.0     -> half a point each
     """
-    from hsat.eval.metrics import oracle_share
+    from hydrasat.eval.metrics import oracle_share
 
     runtime = np.vstack([toy.runtime, [10.0, 10.0], [5.0, 5.0]])
     solved = np.vstack([toy.solved, [False, False], [True, True]])

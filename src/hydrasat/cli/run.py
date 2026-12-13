@@ -1,6 +1,6 @@
-"""`hsat run`: execute experiment configs and record where every number came from (M9).
+"""`hydrasat run`: execute experiment configs and record where every number came from (M9).
 
-A config is a small YAML file naming one `hsat` command and its arguments:
+A config is a small YAML file naming one `hydrasat` command and its arguments:
 
     name: e10-sat18-supervised
     command: train
@@ -10,7 +10,7 @@ A config is a small YAML file naming one `hsat` command and its arguments:
       max-clauses: 20000
       out: experiments/e10_training/results/sat18_supervised.csv
 
-`hsat run configs/e10_*.yaml` runs each one and appends a row to the run registry
+`hydrasat run configs/e10_*.yaml` runs each one and appends a row to the run registry
 (`experiments/runs.csv` by default): config path, a hash of the config's content, the
 git commit, whether the working tree was dirty, start time, duration, exit code and the
 outputs written. Result tables are committed alongside the registry, so any number in
@@ -46,12 +46,12 @@ def load_config(path: str | Path) -> dict[str, Any]:
     if not isinstance(config, dict) or "command" not in config:
         raise ValueError(f"{path}: a config needs at least a `command`")
     if config["command"] == "run":
-        raise ValueError(f"{path}: a config cannot run `hsat run`")
+        raise ValueError(f"{path}: a config cannot run `hydrasat run`")
     return config
 
 
 def config_argv(config: dict[str, Any]) -> list[str]:
-    """The `hsat` argument vector a config describes."""
+    """The `hydrasat` argument vector a config describes."""
     argv = [str(config["command"])]
     if config.get("scenario"):
         argv.append(str(config["scenario"]))
@@ -89,7 +89,7 @@ def _dirty(ignore: list[str | Path]) -> bool:
     """Do tracked files differ from HEAD, other than the registry and this run's outputs?
 
     Those files change by design: once one config has appended its row, the registry is
-    modified, and every later config in the same session (`hsat pipeline` runs several)
+    modified, and every later config in the same session (`hydrasat pipeline` runs several)
     would otherwise be recorded as run from modified code.
     """
     top = _git("rev-parse", "--show-toplevel")
@@ -115,7 +115,7 @@ def _outputs(config: dict[str, Any]) -> list[str]:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    from .main import main as hsat_main
+    from .main import main as hydrasat_main
 
     status = 0
     for path in args.configs:
@@ -132,13 +132,13 @@ def cmd_run(args: argparse.Namespace) -> int:
             "dirty": int(_dirty([args.registry, *_outputs(config)])),
             "started_utc": datetime.now(UTC).isoformat(timespec="seconds"),
             "outputs": ";".join(_outputs(config)),
-            "command_line": "hsat " + " ".join(argv),
+            "command_line": "hydrasat " + " ".join(argv),
         }
         print(f"\n### {row['name']}: {row['command_line']}")
         if args.dry_run:
             continue
         started = time.time()
-        code = int(hsat_main(argv))
+        code = int(hydrasat_main(argv))
         row.update(seconds=round(time.time() - started, 1), exit_code=code)
         status = status or code
 

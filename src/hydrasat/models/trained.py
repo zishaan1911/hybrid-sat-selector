@@ -9,7 +9,7 @@ result in memory and on disk.
 
 The disk cache key includes the training instance ids, so a cached fold is only reused
 for exactly the training set it was fitted on; and folds can be pre-trained in separate
-processes (`hsat train --only-fold`) and picked up by a later evaluation run.
+processes (`hydrasat train --only-fold`) and picked up by a later evaluation run.
 
 **A caveat that has to travel with the numbers.** A supervised encoder has fitted the
 labels of its own training instances, so its embeddings of those instances are more
@@ -54,7 +54,7 @@ Logger = Callable[[str], None]
 class GraphBank:
     """Every available instance's graph at the training budget, converted once.
 
-    `sources` maps instance id to either a cached graph file (`hsat graphs` output) or an
+    `sources` maps instance id to either a cached graph file (`hydrasat graphs` output) or an
     in-memory graph. Subsampled graphs are optionally cached on disk, since loading and
     subsampling a 200k-clause graph costs more than a training step on the result.
     """
@@ -100,7 +100,7 @@ class GraphBank:
         except UNREADABLE as exc:
             raise SystemExit(
                 f"graph file for {instance} is unreadable ({source}): {exc}. It was probably "
-                "left by an interrupted run; `hsat graphs` (step 4 of `hsat pipeline`) "
+                "left by an interrupted run; `hydrasat graphs` (step 4 of `hydrasat pipeline`) "
                 "rebuilds unreadable graphs, so run the pipeline again."
             ) from exc
         graph = subsample_graph(full, self.max_clauses, seed=self.seed)

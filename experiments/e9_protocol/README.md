@@ -9,8 +9,8 @@ so that the trained-encoder results of E10 can be read against them:
 3. Were the baselines **handicapped** by library defaults? (nested-CV tuning, PLAN §M8)
 
 Every number below is pooled over 10 outer folds and regenerates with
-`hsat run configs/e9_*.yaml`; each run is a row in `experiments/runs.csv`. Figures:
-`hsat figures` → `docs/figures/results/{split,curves}_*.png`.
+`hydrasat run configs/e9_*.yaml`; each run is a row in `experiments/runs.csv`. Figures:
+`hydrasat figures` → `docs/figures/results/{split,curves}_*.png`.
 
 ## 1. Held-out families: most of the skill was family recognition
 
@@ -53,7 +53,7 @@ Three consequences:
   includes a family-held-out training run (`configs/e10_sat18_supervised_family.yaml`), and that
   comparison is more informative than the random-fold one.
 
-Caveat: families are inferred from names. The rule is simple and auditable (`hsat.eval.splits.
+Caveat: families are inferred from names. The rule is simple and auditable (`hydrasat.eval.splits.
 family_report` prints the grouping), and its errors cut both ways: a real family split into
 several inferred ones leaks members across folds (easier), while unrelated instances merged into
 one inferred family are held out together (harder). The name-less fallback groups — e.g. 20

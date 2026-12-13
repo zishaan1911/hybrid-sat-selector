@@ -1,4 +1,4 @@
-"""`hsat embed`: compute a graph embedding per instance and cache it.
+"""`hydrasat embed`: compute a graph embedding per instance and cache it.
 
 By default the encoder is **randomly initialised and frozen**. That is not a placeholder
 for training — it is a baseline worth measuring in its own right. A random message-passing
@@ -51,7 +51,7 @@ def cmd_embed(args: argparse.Namespace) -> int:
             paths.append(path)
 
     if not paths:
-        print(f"no cached graphs found in {graph_dir}; run `hsat graphs` first")
+        print(f"no cached graphs found in {graph_dir}; run `hydrasat graphs` first")
         return 1
 
     model = LiteralClauseGNN(

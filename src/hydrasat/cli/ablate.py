@@ -1,4 +1,4 @@
-"""`hsat ablate`: the O4 comparison — feature-only, graph-only and hybrid.
+"""`hydrasat ablate`: the O4 comparison — feature-only, graph-only and hybrid.
 
 The whole point of this command is that everything except the input representation is
 held fixed: the same instances, the same folds, the same meta-classifier, the same

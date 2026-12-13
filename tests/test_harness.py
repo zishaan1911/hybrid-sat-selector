@@ -1,4 +1,4 @@
-"""Config harness (`hsat run`) and figure regeneration (`hsat figures`)."""
+"""Config harness (`hydrasat run`) and figure regeneration (`hydrasat figures`)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from hsat.cli.run import config_argv, load_config
+from hydrasat.cli.run import config_argv, load_config
 
 
 def test_config_argv_maps_values_to_flags() -> None:
@@ -27,7 +27,7 @@ def test_config_cannot_recurse(tmp_path) -> None:
 
 
 def test_run_records_registry_row(aslib_dir, tmp_path) -> None:
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     out = tmp_path / "rows.csv"
     config = tmp_path / "exp.yaml"
@@ -44,7 +44,7 @@ def test_run_records_registry_row(aslib_dir, tmp_path) -> None:
 
 
 def test_registry_and_own_outputs_do_not_make_a_run_dirty(tmp_path, monkeypatch) -> None:
-    from hsat.cli import run
+    from hydrasat.cli import run
 
     status = {"value": ""}
 
@@ -59,7 +59,7 @@ def test_registry_and_own_outputs_do_not_make_a_run_dirty(tmp_path, monkeypatch)
 
     status["value"] = " M experiments/runs.csv\0 M experiments/e10/results/a.csv\0"
     assert not run._dirty(ignore)  # an earlier config appended its row: still clean
-    status["value"] = " M experiments/runs.csv\0M  src/hsat/models/train.py\0"
+    status["value"] = " M experiments/runs.csv\0M  src/hydrasat/models/train.py\0"
     assert run._dirty(ignore)  # code changed: dirty
     status["value"] = "R  src/new.py\0src/old.py\0"
     assert run._dirty(ignore)  # a rename is a change too
@@ -69,7 +69,7 @@ def test_registry_and_own_outputs_do_not_make_a_run_dirty(tmp_path, monkeypatch)
 
 def test_figures_regenerate_from_result_files(tmp_path) -> None:
     pytest.importorskip("matplotlib")
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     results = tmp_path / "experiments" / "e10_training" / "results"
     results.mkdir(parents=True)
@@ -103,7 +103,7 @@ def test_pipeline_train_step_parallel_folds(aslib_dir, tmp_path, monkeypatch) ->
     """Folds trained in separate processes are picked up by the recorded final run."""
     import yaml
 
-    from hsat.cli.pipeline import fold_count, step_train
+    from hydrasat.cli.pipeline import fold_count, step_train
 
     monkeypatch.chdir(tmp_path)
     (tmp_path / "configs").mkdir()

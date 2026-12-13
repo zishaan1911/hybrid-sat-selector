@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hsat.data.gbd import HashMap
-from hsat.data.resolver import CnfResolver, Status
-from hsat.data.scenario import Scenario
+from hydrasat.data.gbd import HashMap
+from hydrasat.data.resolver import CnfResolver, Status
+from hydrasat.data.scenario import Scenario
 
 MAP = """
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa alpha.cnf.xz

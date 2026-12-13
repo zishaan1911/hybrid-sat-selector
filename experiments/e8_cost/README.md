@@ -85,4 +85,4 @@ cannot be trained in this environment** and belongs on the GPU machine, where th
 work should take minutes per epoch.
 
 Everything else is ready for that: graphs are cached, the encoder is config-driven, and
-swapping a trained checkpoint into `hsat embed` changes nothing downstream.
+swapping a trained checkpoint into `hydrasat embed` changes nothing downstream.

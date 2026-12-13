@@ -1,6 +1,6 @@
 # Training the encoder — one click
 
-Everything below runs the same command, `hsat pipeline`, which downloads the data, builds the
+Everything below runs the same command, `hydrasat pipeline`, which downloads the data, builds the
 graphs, trains the GNN encoder inside cross-validation and draws the figures. Every step
 resumes, so if anything is interrupted just start it again.
 
@@ -88,4 +88,4 @@ the difference in raw gap-closed alone is not.
 | a fold exits with code 120 | Python could not write its output: almost always a full disk |
 | `20 failed` while fetching CNFs | expected: GBD does not serve 20 SAT18-EXP files (E2); the study uses the other 333 |
 | CUDA out of memory | lower the budget: `--profile cpu` (runs the smaller graphs on the GPU) |
-| want a clean retrain | delete `data/trained/` (cached folds) and `experiments/e10_training/results/`; `HSAT_RERUN=1` alone re-evaluates from the cached folds |
+| want a clean retrain | delete `data/trained/` (cached folds) and `experiments/e10_training/results/`; `HYDRASAT_RERUN=1` alone re-evaluates from the cached folds |

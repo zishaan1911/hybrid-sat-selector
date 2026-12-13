@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from hsat.data.gbd import HashMap, normalise_instance_id
+from hydrasat.data.gbd import HashMap, normalise_instance_id
 
 SAMPLE = """
 64a8f3881015c63494f5b4aa4be42216 001-80-12-sc2014.cnf.xz

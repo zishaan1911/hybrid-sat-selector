@@ -8,8 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hsat.data.scenario import Scenario
-from hsat.eval.cost import charged_costs, feature_overhead, overhead_kind
+from hydrasat.data.scenario import Scenario
+from hydrasat.eval.cost import charged_costs, feature_overhead, overhead_kind
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 

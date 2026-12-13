@@ -7,7 +7,7 @@ was on the critical path.
 Reproduce:
 
 ```
-hsat graphs data/SAT18-EXP --max-clauses 200000 --stats results/sizes_200k.csv
+hydrasat graphs data/SAT18-EXP --max-clauses 200000 --stats results/sizes_200k.csv
 ```
 
 All 333 cached SAT18-EXP instances build successfully, 0 excluded, in about 13 minutes

@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hsat.data.arff import read_arff
-from hsat.data.portfolio import match_portfolio
-from hsat.data.scenario import Scenario
+from hydrasat.data.arff import read_arff
+from hydrasat.data.portfolio import match_portfolio
+from hydrasat.data.scenario import Scenario
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 

@@ -96,10 +96,10 @@ expected compromise, since 400 instances × 5 solvers × 5000 s is ~116 CPU-days
 ## 3. Repository layout
 
 ```
-hybrid-sat-selector/
+hydra-sat/
 ├── docs/                     PLAN.md, decisions log, figures for the report
 ├── configs/                  YAML experiment configs (data, model, eval, compute)
-├── src/hsat/
+├── src/hydrasat/
 │   ├── data/                 M1 ASlib loader, M2 CNF resolver, splits, caching
 │   ├── features/             M3 DIMACS parser, M4 handcrafted feature extractor
 │   ├── graph/                M5 literal-clause graph builder, size control
@@ -303,13 +303,13 @@ things to reduce.
 | E0 repo, environment, plan | done | `pyproject.toml`, `uv.lock`, test suite |
 | E1 ASlib pipeline | done | `experiments/e1_baselines`, `e3_feature_selectors` |
 | E2 CNFs resolved | done (SAT18-EXP 94%, INDU 90%) | `experiments/e2_cnf_coverage`, `e7_scale` |
-| E3 O1 own extractor | implemented and unit-tested; validation against ASlib values needs the CNF cache | `features/`, `hsat features --validate` |
+| E3 O1 own extractor | implemented and unit-tested; validation against ASlib values needs the CNF cache | `features/`, `hydrasat features --validate` |
 | E4 O2 graphs + GNN | done | `experiments/e4_graphs`, `tests/test_gnn.py` |
 | E5 O3 fusion + heads | done: early, stacked, gated; classification and regression; trained encoder | `models/`, `experiments/e6_fusion` |
 | E6 O4 first full result | done, untrained encoder | `experiments/e5_ablation`, `e7_scale` |
 | E7 Phase B runtime matrix | **not started** — the study stands on ASlib data (the §8 fallback) | — |
 | E8 full results | cost accounting, learning curves, family split, tuning: see `experiments/e8_cost`, `e9_protocol`; trained encoder: `e10_training` | |
-| E9 report-ready | figures regenerate from committed results (`hsat figures`); run registry (`hsat run`) | `docs/figures/results/`, `experiments/runs.csv` |
+| E9 report-ready | figures regenerate from committed results (`hydrasat figures`); run registry (`hydrasat run`) | `docs/figures/results/`, `experiments/runs.csv` |
 
 Departures from the plan, each for a stated reason:
 

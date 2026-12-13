@@ -1,8 +1,8 @@
 """Command-line entry points.
 
-    hsat summary   <scenario_dir>            scenario shape and sanity counts
-    hsat baselines <scenario_dir> [--top N]  per-algorithm PAR10, SBS and VBS
-    hsat portfolio <scenario_dir>            match the proposal's Table 4.1 portfolio
+    hydrasat summary   <scenario_dir>            scenario shape and sanity counts
+    hydrasat baselines <scenario_dir> [--top N]  per-algorithm PAR10, SBS and VBS
+    hydrasat portfolio <scenario_dir>            match the proposal's Table 4.1 portfolio
 """
 
 from __future__ import annotations
@@ -198,7 +198,7 @@ def cmd_fetch(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="hsat", description=__doc__,
+    parser = argparse.ArgumentParser(prog="hydrasat", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -231,7 +231,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache", type=Path, default=Path("data/cnf"))
     p.add_argument("--out", type=Path, help="write the summary rows to a CSV file")
     p.add_argument("--native-features", type=Path,
-                   help="replace the scenario's recorded features with a `hsat features` table")
+                   help="replace the scenario's recorded features with a `hydrasat features` table")
     from .study import add_split_argument
 
     add_split_argument(p)

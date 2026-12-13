@@ -1,4 +1,4 @@
-"""`hsat train`: train the graph encoder inside cross-validation and run the ablation.
+"""`hydrasat train`: train the graph encoder inside cross-validation and run the ablation.
 
 Everything E5-E8 reported for the graph branch came from an untrained encoder. This
 command trains one — per outer fold for the supervised regime, once for the label-free
@@ -110,7 +110,7 @@ def cmd_train(args: argparse.Namespace) -> int:
     has_graph = np.array([name in sources for name in scenario.instances])
     mask = has_graph & has_cnf if args.require_cnf else has_graph
     if not mask.any():
-        print(f"no cached graphs for {scenario.name} in {args.graphs}; run `hsat graphs` first")
+        print(f"no cached graphs for {scenario.name} in {args.graphs}; run `hydrasat graphs` first")
         return 1
     scenario = scenario.subset_instances(mask, label="graph")
     sources = {name: sources[name] for name in scenario.instances}
@@ -320,7 +320,7 @@ def add_parser(sub) -> None:
     p.add_argument("--bank-cache", type=Path, default=Path("data/graphs_train"))
     p.add_argument("--fold-cache", type=Path, default=Path("data/trained"))
     p.add_argument("--require-cnf", action="store_true",
-                   help="also require the CNF itself to be cached (as `hsat ablate` does)")
+                   help="also require the CNF itself to be cached (as `hydrasat ablate` does)")
     p.add_argument("--only-fold", type=int, help="train this fold into the cache and exit")
     p.add_argument("--prepare-only", action="store_true",
                    help="build the training-budget graph cache and exit (run once before "
@@ -328,7 +328,7 @@ def add_parser(sub) -> None:
     p.add_argument("--threads", type=int, help="torch CPU threads")
     p.add_argument("--k", type=int, default=10)
     p.add_argument("--graph-stats", type=Path,
-                   help="`hsat graphs --stats` CSV: per-instance build time for cost accounting")
+                   help="`hydrasat graphs --stats` CSV: per-instance build time for cost accounting")
     p.add_argument("--out", type=Path, help="summary rows as CSV")
     p.add_argument("--report", type=Path, help="paired tests and training curves as JSON")
     add_training_arguments(p)

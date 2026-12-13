@@ -3,7 +3,7 @@
 
     python scripts/setup.py                 set up .venv and run the whole study
     python scripts/setup.py --dry-run       set up, then only print the plan
-    python scripts/setup.py --scenarios sat18,indu --jobs 4    (any `hsat pipeline` option)
+    python scripts/setup.py --scenarios sat18,indu --jobs 4    (any `hydrasat pipeline` option)
 
 `train.cmd` (Windows, double-click) and `train.sh` (Linux/macOS) call this file. It needs
 only a stock Python 3.11+, and it is safe to run again: installation is skipped when
@@ -14,7 +14,7 @@ What it does:
   2. installs PyTorch — the CUDA build when an NVIDIA GPU is visible, the small CPU build
      otherwise, the default build on macOS (Apple-silicon GPU via MPS)
   3. installs this project with its ML and test extras
-  4. runs `hsat pipeline` with any remaining arguments
+  4. runs `hydrasat pipeline` with any remaining arguments
 """
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ def install(python: Path, variant: str, reinstall: bool) -> None:
     fingerprint = hashlib.sha1(
         (ROOT / "pyproject.toml").read_bytes() + variant.encode() + sys.version.encode()
     ).hexdigest()
-    marker = (ROOT / ".venv" if (ROOT / ".venv").exists() else ROOT) / ".hsat-setup"
+    marker = (ROOT / ".venv" if (ROOT / ".venv").exists() else ROOT) / ".hydrasat-setup"
     if not reinstall and marker.exists() and marker.read_text().strip() == fingerprint:
         say("environment up to date")
         return
@@ -100,7 +100,7 @@ def install(python: Path, variant: str, reinstall: bool) -> None:
         if variant in TORCH_INDEX:
             command += ["--index-url", TORCH_INDEX[variant]]
         run(command)
-    say("installing hsat and its dependencies")
+    say("installing hydrasat and its dependencies")
     run([python, "-m", "pip", "install", "-e", ".[ml,dev]"])
     marker.write_text(fingerprint)
 
@@ -128,7 +128,7 @@ def main() -> int:
         return 0
 
     say("starting the pipeline (safe to interrupt and re-run: it resumes)")
-    return subprocess.call([str(python), "-m", "hsat.cli.main", "pipeline", *pipeline_args], cwd=ROOT)
+    return subprocess.call([str(python), "-m", "hydrasat.cli.main", "pipeline", *pipeline_args], cwd=ROOT)
 
 
 if __name__ == "__main__":

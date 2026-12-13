@@ -1,4 +1,4 @@
-"""`hsat graphs`: build and cache literal-clause graphs, and report their size."""
+"""`hydrasat graphs`: build and cache literal-clause graphs, and report their size."""
 
 from __future__ import annotations
 

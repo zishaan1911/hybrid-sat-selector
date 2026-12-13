@@ -1,4 +1,7 @@
-# Hybrid Learning Framework for Automated SAT Solver Selection
+# HYDRA-SAT
+
+**HY**brid **D**eep **R**epresentations for **A**lgorithm selection in **SAT** — a hybrid learning
+framework for automated SAT solver selection.
 
 Final Year Project — Zishaan Ahmed, BCS (Hons), Faculty of Information and Communication
 Technology, Universiti Tunku Abdul Rahman.
@@ -14,10 +17,10 @@ plan the code follows and `experiments/*/README.md` for every result, in order.
 
 | Objective | What exists | Where |
 |---|---|---|
-| **O1** handcrafted features | ASlib's recorded SATzilla values, plus a native extractor (size, VCG, balance, Horn, VG, CG + clustering) validated against them | `features/`, `hsat features` |
-| **O2** literal-clause graph + GNN | size-budgeted graph builder; NeuroSAT-style encoder; **trained** leak-free inside CV (supervised, per fold) or label-free (contrastive, once) | `graph/`, `models/gnn.py`, `models/train.py`, `hsat train` |
+| **O1** handcrafted features | ASlib's recorded SATzilla values, plus a native extractor (size, VCG, balance, Horn, VG, CG + clustering) validated against them | `features/`, `hydrasat features` |
+| **O2** literal-clause graph + GNN | size-budgeted graph builder; NeuroSAT-style encoder; **trained** leak-free inside CV (supervised, per fold) or label-free (contrastive, once) | `graph/`, `models/gnn.py`, `models/train.py`, `hydrasat train` |
 | **O3** fusion + heads | early, stacked and gated fusion; classification and regression heads; cost-sensitive loss | `models/selectors.py`, `models/fusion.py`, `models/trained.py` |
-| **O4** evaluation + ablation | PAR10 / gap closed / accuracy pooled over CV, paired significance tests, size-only control, family-held-out folds, learning curves, nested-CV tuning, cost-accounted PAR10 | `eval/`, `hsat ablate`, `curves`, `tune` |
+| **O4** evaluation + ablation | PAR10 / gap closed / accuracy pooled over CV, paired significance tests, size-only control, family-held-out folds, learning curves, nested-CV tuning, cost-accounted PAR10 | `eval/`, `hydrasat ablate`, `curves`, `tune` |
 
 | Experiment | Question | Result in one line |
 |---|---|---|
@@ -47,16 +50,16 @@ uv pip install -e ".[ml,graph,dev]"          # or let scripts/setup.py pick the 
 bash scripts/fetch_aslib.sh                   # ASlib scenarios into data/
 pytest                                        # unit + CLI tests (real-scenario tests need data/)
 
-hsat experiment data/SAT18-EXP --portfolio    # feature-only selectors, no CNFs needed
-hsat fetch  data/SAT18-EXP                    # CNFs by GBD hash (needs benchmark-database.de)
-hsat graphs data/SAT18-EXP                    # literal-clause graphs, 200k-clause budget
-hsat train  data/SAT18-EXP --portfolio --require-cnf --out results.csv --report results.json
+hydrasat experiment data/SAT18-EXP --portfolio    # feature-only selectors, no CNFs needed
+hydrasat fetch  data/SAT18-EXP                    # CNFs by GBD hash (needs benchmark-database.de)
+hydrasat graphs data/SAT18-EXP                    # literal-clause graphs, 200k-clause budget
+hydrasat train  data/SAT18-EXP --portfolio --require-cnf --out results.csv --report results.json
 ```
 
-Every reported experiment is a YAML file in `configs/`. `hsat run configs/<name>.yaml` executes it
+Every reported experiment is a YAML file in `configs/`. `hydrasat run configs/<name>.yaml` executes it
 and appends a row (config hash, git commit, outputs) to `experiments/runs.csv`;
 `scripts/pinned.sh run ...` does the same from a worktree pinned to the current commit, so a
-long run is unaffected by later edits. `hsat figures` redraws every figure in
+long run is unaffected by later edits. `hydrasat figures` redraws every figure in
 `docs/figures/results/` from the committed result files.
 
 ## Commands

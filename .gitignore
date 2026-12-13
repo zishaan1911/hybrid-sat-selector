@@ -1,6 +1,6 @@
 # Datasets and downloads.
 # NOTE: anchored with a leading slash on purpose. An unanchored `data/` matches at ANY
-# depth, so it also matched src/hsat/data/ and silently kept the entire data package
+# depth, so it also matched src/hydrasat/data/ and silently kept the entire data package
 # out of the repository.
 /data/
 /cnf/
@@ -49,4 +49,4 @@ venv/
 .idea/
 
 # One-click setup marker
-.hsat-setup
+.hydrasat-setup

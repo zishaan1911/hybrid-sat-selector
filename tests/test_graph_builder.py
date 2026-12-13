@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hsat.graph.builder import (
+from hydrasat.graph.builder import (
     GraphBudget,
     InstanceTooLarge,
     LiteralClauseGraph,

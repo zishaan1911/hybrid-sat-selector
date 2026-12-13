@@ -7,11 +7,11 @@ validated before a single CNF is downloaded.
 Reproduce:
 
 ```
-hsat experiment data/SAT18-EXP  --portfolio            --out results/sat18_portfolio.csv
-hsat experiment data/SAT18-EXP  --portfolio --cnf-only --out results/sat18_portfolio_cnf333.csv
-hsat experiment data/SAT18-EXP                         --out results/sat18_full.csv
-hsat experiment data/SAT20-MAIN --portfolio            --out results/sat20_portfolio.csv
-hsat experiment data/SAT20-MAIN                        --out results/sat20_full.csv
+hydrasat experiment data/SAT18-EXP  --portfolio            --out results/sat18_portfolio.csv
+hydrasat experiment data/SAT18-EXP  --portfolio --cnf-only --out results/sat18_portfolio_cnf333.csv
+hydrasat experiment data/SAT18-EXP                         --out results/sat18_full.csv
+hydrasat experiment data/SAT20-MAIN --portfolio            --out results/sat20_portfolio.csv
+hydrasat experiment data/SAT20-MAIN                        --out results/sat20_full.csv
 ```
 
 10-fold cross-validation on the scenario's own folds, SBS refitted on each fold's

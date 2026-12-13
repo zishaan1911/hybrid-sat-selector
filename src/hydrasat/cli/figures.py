@@ -1,4 +1,4 @@
-"""`hsat figures`: regenerate every report figure from committed result files (E9).
+"""`hydrasat figures`: regenerate every report figure from committed result files (E9).
 
 Nothing here recomputes an experiment. Each figure is drawn from CSV/JSON already under
 `experiments/*/results/`, so a figure in the report can be traced to a results file and,

@@ -7,8 +7,8 @@ import gzip
 import numpy as np
 import pytest
 
-from hsat.features.dimacs import CNF, read_cnf
-from hsat.features.satzilla import FEATURE_NAMES, aslib_column, extract, extract_file, simplify
+from hydrasat.features.dimacs import CNF, read_cnf
+from hydrasat.features.satzilla import FEATURE_NAMES, aslib_column, extract, extract_file, simplify
 
 
 def test_reader_tolerates_real_world_mess(tmp_path) -> None:
@@ -104,7 +104,7 @@ def test_aslib_column_aliases() -> None:
 def test_features_cli_extracts_resumes_validates_and_feeds_experiments(aslib_dir, tmp_path, capsys) -> None:
     import pandas as pd
 
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     scenario = str(aslib_dir / "SYNTH")
     common = ["--map", str(aslib_dir / "map.txt"), "--cache", str(aslib_dir / "cnf")]

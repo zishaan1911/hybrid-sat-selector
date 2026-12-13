@@ -46,7 +46,7 @@ def feature_overhead(scenario: Scenario) -> np.ndarray:
 
 
 def graph_build_seconds(scenario: Scenario, stats_csv: str | Path | None) -> np.ndarray:
-    """Per-instance graph construction time from a `hsat graphs --stats` table.
+    """Per-instance graph construction time from a `hydrasat graphs --stats` table.
 
     Instances absent from the table are charged the table's median, so a missing timing
     never makes the graph branch look free.

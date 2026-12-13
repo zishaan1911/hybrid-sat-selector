@@ -1,6 +1,6 @@
 """Aligned access to cached graph embeddings.
 
-An embedding file is written by `hsat embed` for one scenario, but experiments run on
+An embedding file is written by `hydrasat embed` for one scenario, but experiments run on
 subsets of that scenario (the CNF-only subset, a portfolio subset). Alignment is
 therefore by instance id, never by position: a positional join would silently pair each
 instance with another instance's embedding, which produces a plausible-looking but

@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hsat.graph.builder import LiteralClauseGraph
+from hydrasat.graph.builder import LiteralClauseGraph
 
 
 def random_cnf_clauses(

@@ -11,9 +11,9 @@ means" below.
 Reproduce:
 
 ```
-hsat graphs data/SAT18-EXP --max-clauses 200000
-hsat embed  data/SAT18-EXP --dim 64 --rounds 3 --pooling mean
-hsat ablate data/SAT18-EXP --portfolio --out results/sat18_portfolio.csv
+hydrasat graphs data/SAT18-EXP --max-clauses 200000
+hydrasat embed  data/SAT18-EXP --dim 64 --rounds 3 --pooling mean
+hydrasat ablate data/SAT18-EXP --portfolio --out results/sat18_portfolio.csv
 ```
 
 ## Result — SAT18-EXP, four proposal solvers, 333 instances

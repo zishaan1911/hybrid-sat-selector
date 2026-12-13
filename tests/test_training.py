@@ -20,15 +20,15 @@ import pytest
 
 torch = pytest.importorskip("torch", reason="graph extra not installed")
 
-from hsat.data.scenario import Scenario
-from hsat.eval.crossval import cross_validate
-from hsat.eval.metrics import par_cost_matrix
-from hsat.graph.builder import LiteralClauseGraph, subsample_graph
-from hsat.graph.torch_data import collate, collate_tensors, to_tensors
-from hsat.models.gnn import LiteralClauseGNN
-from hsat.models.selectors import SBSSelector
-from hsat.models.train import TrainConfig, nt_xent, selection_loss, train_supervised
-from hsat.models.trained import (
+from hydrasat.data.scenario import Scenario
+from hydrasat.eval.crossval import cross_validate
+from hydrasat.eval.metrics import par_cost_matrix
+from hydrasat.graph.builder import LiteralClauseGraph, subsample_graph
+from hydrasat.graph.torch_data import collate, collate_tensors, to_tensors
+from hydrasat.models.gnn import LiteralClauseGNN
+from hydrasat.models.selectors import SBSSelector
+from hydrasat.models.train import TrainConfig, nt_xent, selection_loss, train_supervised
+from hydrasat.models.trained import (
     EncoderRepresentationSelector,
     GNNDirectSelector,
     GraphBank,
@@ -181,7 +181,7 @@ def test_train_cli_end_to_end(aslib_dir, tmp_path) -> None:
     import csv
     import json
 
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     args = [
         "train", str(aslib_dir / "SYNTH"),
@@ -208,7 +208,7 @@ def test_train_cli_end_to_end(aslib_dir, tmp_path) -> None:
 
 
 def test_device_is_not_part_of_the_experiment_identity(polarity_scenario) -> None:
-    from hsat.models.train import resolve_device
+    from hydrasat.models.train import resolve_device
 
     assert TrainConfig(device="cpu").key() == TrainConfig(device="cuda").key()
     assert resolve_device("cpu").type == "cpu"

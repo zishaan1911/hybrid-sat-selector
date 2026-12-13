@@ -1,6 +1,6 @@
 """Cache files survive concurrent writers and crashes.
 
-`hsat pipeline` trains folds in parallel processes that share one graph cache. Written in
+`hydrasat pipeline` trains folds in parallel processes that share one graph cache. Written in
 place, a cache file can be read half-written by another process (`BadZipFile`), which
 failed every fold of a first real run on Windows.
 """
@@ -13,8 +13,8 @@ import sys
 import numpy as np
 import pytest
 
-from hsat.atomic import savez_atomic
-from hsat.graph.builder import LiteralClauseGraph
+from hydrasat.atomic import savez_atomic
+from hydrasat.graph.builder import LiteralClauseGraph
 
 
 def _graph(n_clauses: int = 30_000, seed: int = 0) -> LiteralClauseGraph:
@@ -45,7 +45,7 @@ def _locked(times: int, real):
 
 
 def test_savez_atomic_waits_out_a_windows_rename_lock(tmp_path, monkeypatch) -> None:
-    from hsat import atomic
+    from hydrasat import atomic
 
     replace, calls = _locked(2, atomic.os.replace)
     monkeypatch.setattr(atomic.os, "replace", replace)
@@ -56,7 +56,7 @@ def test_savez_atomic_waits_out_a_windows_rename_lock(tmp_path, monkeypatch) -> 
 
 
 def test_savez_atomic_keeps_a_complete_file_it_cannot_replace(tmp_path, monkeypatch) -> None:
-    from hsat import atomic
+    from hydrasat import atomic
 
     savez_atomic(tmp_path / "a.npz", x=np.arange(3))
     replace, _ = _locked(10**6, atomic.os.replace)
@@ -70,7 +70,7 @@ def test_savez_atomic_keeps_a_complete_file_it_cannot_replace(tmp_path, monkeypa
 
 
 def test_graph_load_waits_out_a_windows_rename_lock(tmp_path, monkeypatch) -> None:
-    from hsat import atomic
+    from hydrasat import atomic
 
     path = _graph(n_clauses=10).save(tmp_path / "g.npz")
     load, calls = _locked(2, atomic.np.load)
@@ -82,7 +82,7 @@ def test_graph_load_waits_out_a_windows_rename_lock(tmp_path, monkeypatch) -> No
 
 def test_truncated_graph_cache_is_rebuilt(tmp_path) -> None:
     pytest.importorskip("torch")
-    from hsat.models.trained import GraphBank
+    from hydrasat.models.trained import GraphBank
 
     source = _graph().save(tmp_path / "g.npz")
     cache = tmp_path / "cache"
@@ -95,13 +95,13 @@ def test_truncated_graph_cache_is_rebuilt(tmp_path) -> None:
 
 def test_truncated_fold_cache_is_retrained(aslib_dir, tmp_path) -> None:
     pytest.importorskip("torch")
-    from hsat.cli.train import graph_sources
-    from hsat.data.gbd import HashMap
-    from hsat.data.resolver import CnfResolver
-    from hsat.data.scenario import Scenario
-    from hsat.eval.metrics import par_cost_matrix
-    from hsat.models.train import TrainConfig
-    from hsat.models.trained import GraphBank, TrainedEncoderStore
+    from hydrasat.cli.train import graph_sources
+    from hydrasat.data.gbd import HashMap
+    from hydrasat.data.resolver import CnfResolver
+    from hydrasat.data.scenario import Scenario
+    from hydrasat.eval.metrics import par_cost_matrix
+    from hydrasat.models.train import TrainConfig
+    from hydrasat.models.trained import GraphBank, TrainedEncoderStore
 
     scenario = Scenario.load(aslib_dir / "SYNTH")
     resolver = CnfResolver(HashMap.load(aslib_dir / "map.txt"), aslib_dir / "cnf")
@@ -123,7 +123,7 @@ import sys
 from pathlib import Path
 import numpy as np
 sys.path.insert(0, {src!r})
-from hsat.graph.builder import LiteralClauseGraph
+from hydrasat.graph.builder import LiteralClauseGraph
 rng = np.random.default_rng(int(sys.argv[1]))
 g = LiteralClauseGraph(1000, 30000, rng.integers(0, 2000, 90000).astype(np.int32),
                        np.repeat(np.arange(30000), 3).astype(np.int32), {{}})
@@ -136,10 +136,10 @@ for _ in range(15):
 def test_concurrent_writers_never_expose_a_partial_file(tmp_path) -> None:
     from pathlib import Path
 
-    import hsat
+    import hydrasat
 
     script = tmp_path / "writer.py"
-    script.write_text(WRITER.format(src=str(Path(hsat.__file__).parents[1])))
+    script.write_text(WRITER.format(src=str(Path(hydrasat.__file__).parents[1])))
     target = tmp_path / "shared.npz"
     processes = [
         subprocess.Popen([sys.executable, str(script), str(k), str(target)],
@@ -155,7 +155,7 @@ def test_pipeline_refuses_to_start_without_disk_space(tmp_path, monkeypatch) -> 
     import shutil
     from collections import namedtuple
 
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     (tmp_path / "configs").mkdir()
     monkeypatch.chdir(tmp_path)
@@ -168,7 +168,7 @@ def test_pipeline_refuses_to_start_without_disk_space(tmp_path, monkeypatch) -> 
 
 def test_train_prepare_only_builds_the_cache_and_trains_nothing(aslib_dir, tmp_path) -> None:
     pytest.importorskip("torch")
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     assert main([
         "train", str(aslib_dir / "SYNTH"), "--map", str(aslib_dir / "map.txt"),
@@ -180,10 +180,10 @@ def test_train_prepare_only_builds_the_cache_and_trains_nothing(aslib_dir, tmp_p
     assert not (tmp_path / "folds").exists()
 
 
-def test_hsat_graphs_rebuilds_a_truncated_graph(aslib_dir, tmp_path) -> None:
+def test_hydrasat_graphs_rebuilds_a_truncated_graph(aslib_dir, tmp_path) -> None:
     import shutil
 
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     graphs = tmp_path / "graphs"
     shutil.copytree(aslib_dir / "graphs", graphs)
@@ -198,9 +198,9 @@ def test_hsat_graphs_rebuilds_a_truncated_graph(aslib_dir, tmp_path) -> None:
 
 def test_unreadable_source_graph_names_the_file_and_the_fix(tmp_path) -> None:
     pytest.importorskip("torch")
-    from hsat.models.trained import GraphBank
+    from hydrasat.models.trained import GraphBank
 
     broken = tmp_path / "abc.npz"
     broken.write_bytes(b"not a zip")
-    with pytest.raises(SystemExit, match="abc.npz.*hsat graphs"):
+    with pytest.raises(SystemExit, match="abc.npz.*hydrasat graphs"):
         GraphBank({"inst": broken}, max_clauses=100)

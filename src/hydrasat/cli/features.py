@@ -1,7 +1,7 @@
-"""`hsat features`: extract native features for a scenario, or validate them.
+"""`hydrasat features`: extract native features for a scenario, or validate them.
 
-    hsat features data/SAT18-EXP --out data/features_sat18.csv       extract (resumable)
-    hsat features data/SAT18-EXP --validate data/features_sat18.csv  compare with ASlib
+    hydrasat features data/SAT18-EXP --out data/features_sat18.csv       extract (resumable)
+    hydrasat features data/SAT18-EXP --validate data/features_sat18.csv  compare with ASlib
 
 Extraction appends one row per instance as it finishes, so an interrupted run resumes
 where it stopped. Validation joins the native table to the scenario's recorded SATzilla

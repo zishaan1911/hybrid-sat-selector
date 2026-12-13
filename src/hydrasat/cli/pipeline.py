@@ -1,8 +1,8 @@
-"""`hsat pipeline`: the whole training study in one resumable command.
+"""`hydrasat pipeline`: the whole training study in one resumable command.
 
-    hsat pipeline                         everything, with a profile picked for this machine
-    hsat pipeline --scenarios sat18,indu  both scenarios (INDU is ~4 GB and many hours on CPU)
-    hsat pipeline --dry-run               print the plan and exit
+    hydrasat pipeline                         everything, with a profile picked for this machine
+    hydrasat pipeline --scenarios sat18,indu  both scenarios (INDU is ~4 GB and many hours on CPU)
+    hydrasat pipeline --dry-run               print the plan and exit
 
 Steps, each skipped when its output already exists, so an interrupted run (a closed
 laptop, a Colab timeout) is resumed by running the same command again:
@@ -64,7 +64,7 @@ SCENARIOS = {
 
 
 def fold_count(scenario_dir: str | Path, split: str = "aslib") -> int:
-    """How many outer folds `hsat train` will use for this scenario and split."""
+    """How many outer folds `hydrasat train` will use for this scenario and split."""
     import numpy as np
 
     from ..data.scenario import Scenario
@@ -89,7 +89,7 @@ def _say(message: str) -> None:
     print(f"\n==> {message}", flush=True)
 
 
-def _hsat(argv: list[str]) -> int:
+def _hydrasat(argv: list[str]) -> int:
     from .main import main
 
     return int(main(argv))
@@ -137,7 +137,7 @@ def stats_path(root: Path, name: str) -> Path:
 def _parallel_folds(config_argv: list[str], folds: int, jobs: int, threads: int) -> None:
     """Train each fold in its own process; the final run then finds them all cached."""
     commands = [
-        [sys.executable, "-m", "hsat.cli.main", *config_argv,
+        [sys.executable, "-m", "hydrasat.cli.main", *config_argv,
          "--only-fold", str(k), "--threads", str(threads)]
         for k in range(1, folds + 1)
     ]
@@ -160,7 +160,7 @@ def _parallel_folds(config_argv: list[str], folds: int, jobs: int, threads: int)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         codes = list(pool.map(run, commands))
     if any(codes):
-        raise SystemExit("some folds failed; rerun `hsat pipeline` to retry only those")
+        raise SystemExit("some folds failed; rerun `hydrasat pipeline` to retry only those")
 
 
 def step_train(root: Path, config_name: str, jobs: int, threads: int, device: str) -> None:
@@ -171,18 +171,18 @@ def step_train(root: Path, config_name: str, jobs: int, threads: int, device: st
     config.setdefault("args", {})["device"] = device
     argv = config_argv(config)
     out = Path(config["args"]["out"])
-    if out.exists() and not os.environ.get("HSAT_RERUN"):
-        print(f"{out}: present (set HSAT_RERUN=1 to redo)")
+    if out.exists() and not os.environ.get("HYDRASAT_RERUN"):
+        print(f"{out}: present (set HYDRASAT_RERUN=1 to redo)")
         return
     if config["args"].get("mode") == "supervised" and jobs > 1:
         # Build the shared graph cache once, before several processes need it.
-        if _hsat([*argv, "--prepare-only"]):
+        if _hydrasat([*argv, "--prepare-only"]):
             raise SystemExit(f"{config_name}: preparing the training graphs failed")
         folds = fold_count(config["scenario"], config["args"].get("split", "aslib"))
         print(f"training {folds} folds, {jobs} at a time, {threads} threads each")
         _parallel_folds(argv, folds, jobs, threads)
     # The recorded run: loads every cached fold, evaluates, writes results + registry row.
-    code = _hsat(["run", str(path), "--set", f"device={device}"])
+    code = _hydrasat(["run", str(path), "--set", f"device={device}"])
     if code:
         raise SystemExit(f"{config_name} failed with exit code {code}")
 
@@ -203,7 +203,7 @@ def pick_profile(requested: str) -> tuple[str, str]:
 def cmd_pipeline(args: argparse.Namespace) -> int:
     root = Path.cwd()
     if not (root / "configs").is_dir():
-        raise SystemExit("run `hsat pipeline` from the repository root")
+        raise SystemExit("run `hydrasat pipeline` from the repository root")
     profile, device = pick_profile(args.profile)
     cores = os.cpu_count() or 2
     if args.scenarios:
@@ -249,18 +249,18 @@ def cmd_pipeline(args: argparse.Namespace) -> int:
             step_map(root)
         if "fetch" in steps:
             _say(f"[{name}] CNF instances (resumable; ~{SCENARIOS[name]['download_gb']} GB)")
-            if _hsat(["fetch", scenario]):
+            if _hydrasat(["fetch", scenario]):
                 raise SystemExit("fetch failed; check access to benchmark-database.de")
         if "graphs" in steps:
             _say(f"[{name}] literal-clause graphs (200k-clause budget)")
-            _hsat(["graphs", scenario, "--stats", str(stats_path(root, name))])
+            _hydrasat(["graphs", scenario, "--stats", str(stats_path(root, name))])
         if "train" in steps:
             for config in SCENARIOS[name]["configs"][profile]:
                 _say(f"[{name}] training: {config}")
                 step_train(root, config, jobs, threads, device)
     if "figures" in steps:
         _say("figures")
-        _hsat(["figures"])
+        _hydrasat(["figures"])
 
     hours = (time.time() - started) / 3600
     _say(f"finished in {hours:.1f} h")

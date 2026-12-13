@@ -1,7 +1,7 @@
 """Crash- and concurrency-safe cache files.
 
 Several processes share the on-disk caches (graphs, training-budget graphs, trained
-folds): `hsat pipeline` trains folds in parallel, and a run can be killed at any moment.
+folds): `hydrasat pipeline` trains folds in parallel, and a run can be killed at any moment.
 Writing a cache file in place lets another process read it half-written — a
 `BadZipFile` on Linux, and worse on Windows — and leaves a truncated file behind after a
 crash. So every cache write goes to a private temporary file that is renamed into place

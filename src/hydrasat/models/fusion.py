@@ -1,7 +1,7 @@
 """Late and gated fusion (objective O3, the mechanisms early fusion is not).
 
 E5 measured early fusion — concatenating a 64-dimensional embedding onto a 54-dimensional
-feature vector — adding nothing. The diagnostics in `hsat.eval.diagnostics` explain why
+feature vector — adding nothing. The diagnostics in `hydrasat.eval.diagnostics` explain why
 and say what to do instead:
 
 * Cross-validated CCA between the two matrices averages 0.93 over ten directions, so

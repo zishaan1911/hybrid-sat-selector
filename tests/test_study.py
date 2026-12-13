@@ -6,13 +6,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hsat.data.scenario import Scenario
-from hsat.eval.crossval import cross_validate
-from hsat.eval.curves import learning_curve
-from hsat.eval.metrics import par_cost_matrix
-from hsat.eval.splits import family_folds, instance_family, with_family_folds
-from hsat.models.selectors import FeatureRegressor, SBSSelector
-from hsat.models.tuning import HGB_GRID, TunedSelector, grid
+from hydrasat.data.scenario import Scenario
+from hydrasat.eval.crossval import cross_validate
+from hydrasat.eval.curves import learning_curve
+from hydrasat.eval.metrics import par_cost_matrix
+from hydrasat.eval.splits import family_folds, instance_family, with_family_folds
+from hydrasat.models.selectors import FeatureRegressor, SBSSelector
+from hydrasat.models.tuning import HGB_GRID, TunedSelector, grid
 
 
 @pytest.mark.parametrize(
@@ -111,7 +111,7 @@ def test_tuned_hgb_runs_in_the_harness() -> None:
 def test_study_clis(aslib_dir, tmp_path) -> None:
     import csv
 
-    from hsat.cli.main import main
+    from hydrasat.cli.main import main
 
     scenario = str(aslib_dir / "SYNTH")
     assert main(["curves", scenario, "--fractions", "0.3,1.0", "--repeats", "1",

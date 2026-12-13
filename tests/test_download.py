@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from hsat.data import download
-from hsat.data.gbd import Entry, HashMap
-from hsat.data.resolver import CnfResolver, Resolution, Status
+from hydrasat.data import download
+from hydrasat.data.gbd import Entry, HashMap
+from hydrasat.data.resolver import CnfResolver, Resolution, Status
 
 CNF = b"c a comment\n\np cnf 2 1\n1 -2 0\n"
 MAP = """

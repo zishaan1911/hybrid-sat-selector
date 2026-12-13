@@ -1,9 +1,9 @@
-"""`hsat curves` and `hsat tune`: learning curves and nested-CV tuning.
+"""`hydrasat curves` and `hydrasat tune`: learning curves and nested-CV tuning.
 
-    hsat curves data/SAT18-EXP --portfolio --embeddings data/embeddings.npz --out curves.csv
-    hsat tune   data/SAT18-EXP --portfolio --split family --out tuned.csv
+    hydrasat curves data/SAT18-EXP --portfolio --embeddings data/embeddings.npz --out curves.csv
+    hydrasat tune   data/SAT18-EXP --portfolio --split family --out tuned.csv
 
-Both hold the instance set fixed exactly as `hsat ablate` does: with `--embeddings`,
+Both hold the instance set fixed exactly as `hydrasat ablate` does: with `--embeddings`,
 only instances that have an embedding (and a cached CNF) are used, for every
 representation, so curves and tuned numbers are comparable with the ablation tables.
 """

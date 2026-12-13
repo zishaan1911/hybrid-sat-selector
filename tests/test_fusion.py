@@ -12,11 +12,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hsat.data.scenario import Scenario
-from hsat.eval.crossval import cross_validate
-from hsat.eval.diagnostics import fusion_headroom, out_of_fold_choices, paired_comparison
-from hsat.models.fusion import GatedFusion, StackedFusion
-from hsat.models.selectors import FeatureRegressor, Representation
+from hydrasat.data.scenario import Scenario
+from hydrasat.eval.crossval import cross_validate
+from hydrasat.eval.diagnostics import fusion_headroom, out_of_fold_choices, paired_comparison
+from hydrasat.models.fusion import GatedFusion, StackedFusion
+from hydrasat.models.selectors import FeatureRegressor, Representation
 
 
 @pytest.fixture

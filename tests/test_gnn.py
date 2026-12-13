@@ -14,9 +14,9 @@ import pytest
 
 torch = pytest.importorskip("torch", reason="graph extra not installed: uv pip install -e '.[graph]'")
 
-from hsat.graph.builder import LiteralClauseGraph
-from hsat.graph.torch_data import collate, scatter_mean, to_tensors
-from hsat.models.gnn import LiteralClauseGNN
+from hydrasat.graph.builder import LiteralClauseGraph
+from hydrasat.graph.torch_data import collate, scatter_mean, to_tensors
+from hydrasat.models.gnn import LiteralClauseGNN
 
 
 def make_graph(n_variables: int, clauses: list[list[int]]) -> LiteralClauseGraph:
