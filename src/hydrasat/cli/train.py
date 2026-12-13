@@ -55,6 +55,22 @@ def git_commit() -> str:
     return _git("rev-parse", "--short", "HEAD") or "unknown"
 
 
+def library_versions() -> dict[str, str]:
+    """Versions that change results. E10 found Feat-reg (HistGradientBoostingRegressor) at
+    18,680 PAR10 under scikit-learn 1.10.0 and 19,562 under 1.6.1, same code and folds."""
+    import platform
+
+    import sklearn
+    import torch
+
+    return {
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+        "scikit-learn": sklearn.__version__,
+        "torch": torch.__version__,
+    }
+
+
 def config_from_args(args: argparse.Namespace):
     from ..models.train import TrainConfig
 
@@ -271,6 +287,7 @@ def cmd_train(args: argparse.Namespace) -> int:
             json.dumps(
                 {
                     **provenance,
+                    "versions": library_versions(),
                     "config": config.to_dict(),
                     "n_instances": scenario.n_instances,
                     "comparisons": comparisons,
