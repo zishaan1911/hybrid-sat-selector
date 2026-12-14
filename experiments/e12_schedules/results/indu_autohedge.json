@@ -1,0 +1,270 @@
+[
+  {
+    "scenario": "SAT03-16_INDU",
+    "split": "random",
+    "methods": {
+      "SBS": {
+        "par10": 10126.8346995,
+        "solved": 1609,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 0.0,
+        "gap_closed": 0.0
+      },
+      "Select(forest)": {
+        "par10": 9099.9379015,
+        "solved": 1653,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 524.0,
+        "gap_closed": 0.32754836968769685
+      },
+      "Presolve100+Select(forest)": {
+        "par10": 8969.8137705,
+        "solved": 1658,
+        "mean_size": 5.4985,
+        "coverage": null,
+        "seconds": 7.4,
+        "gap_closed": 0.3690539494587985
+      },
+      "Presolve100+ForestSched[par]": {
+        "par10": 8984.0791125,
+        "solved": 1658,
+        "mean_size": 6.438,
+        "coverage": null,
+        "seconds": 29.3,
+        "gap_closed": 0.36450374585096035
+      },
+      "AutoHedge": {
+        "par10": 8876.1702335,
+        "solved": 1662,
+        "mean_size": 5.7565,
+        "coverage": null,
+        "seconds": 6417.8,
+        "fold_choices": [
+          [
+            100.0,
+            "select"
+          ],
+          [
+            20.0,
+            "sched"
+          ],
+          [
+            50.0,
+            "sched"
+          ],
+          [
+            100.0,
+            "sched"
+          ],
+          [
+            100.0,
+            "select"
+          ],
+          [
+            100.0,
+            "select"
+          ],
+          [
+            100.0,
+            "select"
+          ],
+          [
+            100.0,
+            "sched"
+          ],
+          [
+            100.0,
+            "select"
+          ],
+          [
+            100.0,
+            "sched"
+          ]
+        ],
+        "gap_closed": 0.3989233462042926
+      }
+    },
+    "vbs": 6991.734992000001,
+    "vbs_solved": 1731,
+    "comparisons": [
+      {
+        "name_a": "Presolve100+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 8969.8137705,
+        "par10_b": 9099.9379015,
+        "difference": -130.124131,
+        "ci_low": -251.62834186250004,
+        "ci_high": -30.174331474999992,
+        "p_value": 2.489304473027214e-24,
+        "n_differing": 1658,
+        "wins_a": 826,
+        "wins_b": 832,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve100+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 8984.0791125,
+        "par10_b": 9099.9379015,
+        "difference": -115.85878899999997,
+        "ci_low": -414.0931495375,
+        "ci_high": 185.82792709999958,
+        "p_value": 1.1286004531781114e-11,
+        "n_differing": 1676,
+        "wins_a": 901,
+        "wins_b": 775,
+        "significant": false
+      },
+      {
+        "name_a": "AutoHedge",
+        "name_b": "Select(forest)",
+        "par10_a": 8876.1702335,
+        "par10_b": 9099.9379015,
+        "difference": -223.767668,
+        "ci_low": -452.85498448749996,
+        "ci_high": -10.862302375000022,
+        "p_value": 1.5008758403839367e-13,
+        "n_differing": 1668,
+        "wins_a": 844,
+        "wins_b": 824,
+        "significant": true
+      }
+    ]
+  },
+  {
+    "scenario": "SAT03-16_INDU",
+    "split": "family",
+    "methods": {
+      "SBS": {
+        "par10": 10619.825758500001,
+        "solved": 1591,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 0.0,
+        "gap_closed": 0.0
+      },
+      "Select(forest)": {
+        "par10": 10095.6495285,
+        "solved": 1613,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 881.4,
+        "gap_closed": 0.14447715444166545
+      },
+      "Presolve100+Select(forest)": {
+        "par10": 9931.5259025,
+        "solved": 1619,
+        "mean_size": 5.534,
+        "coverage": null,
+        "seconds": 21.2,
+        "gap_closed": 0.18971406734236712
+      },
+      "Presolve100+ForestSched[par]": {
+        "par10": 9461.997450500001,
+        "solved": 1639,
+        "mean_size": 6.3245,
+        "coverage": null,
+        "seconds": 65.8,
+        "gap_closed": 0.3191288152685747
+      },
+      "AutoHedge": {
+        "par10": 9798.080454500001,
+        "solved": 1625,
+        "mean_size": 6.182,
+        "coverage": null,
+        "seconds": 8526.8,
+        "fold_choices": [
+          [
+            100.0,
+            "sched"
+          ],
+          [
+            20.0,
+            "sched"
+          ],
+          [
+            20.0,
+            "select"
+          ],
+          [
+            100.0,
+            "select"
+          ],
+          [
+            100.0,
+            "select"
+          ],
+          [
+            100.0,
+            "sched"
+          ],
+          [
+            250.0,
+            "sched"
+          ],
+          [
+            250.0,
+            "sched"
+          ],
+          [
+            250.0,
+            "sched"
+          ],
+          [
+            100.0,
+            "select"
+          ]
+        ],
+        "gap_closed": 0.2264952441619131
+      }
+    },
+    "vbs": 6991.734992000001,
+    "vbs_solved": 1731,
+    "comparisons": [
+      {
+        "name_a": "Presolve100+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9931.5259025,
+        "par10_b": 10095.6495285,
+        "difference": -164.12362600000003,
+        "ci_low": -312.5439685875,
+        "ci_high": -37.646448187500006,
+        "p_value": 2.8533177704014347e-18,
+        "n_differing": 1620,
+        "wins_a": 823,
+        "wins_b": 797,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve100+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9461.997450500001,
+        "par10_b": 10095.6495285,
+        "difference": -633.652078,
+        "ci_low": -1019.3909778375,
+        "ci_high": -248.60303391250014,
+        "p_value": 0.06687457213722355,
+        "n_differing": 1660,
+        "wins_a": 961,
+        "wins_b": 699,
+        "significant": false
+      },
+      {
+        "name_a": "AutoHedge",
+        "name_b": "Select(forest)",
+        "par10_a": 9798.080454500001,
+        "par10_b": 10095.6495285,
+        "difference": -297.56907399999994,
+        "ci_low": -605.5407153750001,
+        "ci_high": 1.177381550000004,
+        "p_value": 0.030452803402327082,
+        "n_differing": 1640,
+        "wins_a": 874,
+        "wins_b": 766,
+        "significant": false
+      }
+    ]
+  }
+]
