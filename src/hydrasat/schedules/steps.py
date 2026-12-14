@@ -35,8 +35,8 @@ def _with_cost(plans: list[list[Slot]], cost: np.ndarray) -> list[list[Slot]]:
 class AutoSteps:
     """Feature-step subset by inner CV, then a final pipeline on that subset.
 
-    ``final``: 'select' (Presolve+Select(forest)), 'sched' (Presolve+ForestSched[par]) or
-    'committee' (Presolve+Committee). The subset is always chosen with the fast
+    ``final``: 'select' (Presolve+Select(forest)), 'sched' (Presolve+ForestSched[par]),
+    'committee' (Presolve+Committee) or 'autocommittee' (Presolve+AutoCommittee). The subset is always chosen with the fast
     Presolve+Select(forest) evaluator, so the choice does not depend on the final step.
     """
 
@@ -81,8 +81,10 @@ class AutoSteps:
             return Select("forest", presolve=self.presolve)
         if self.final == "sched":
             return ForestSchedule(presolve=self.presolve, objective="par")
-        from .hedge import Committee
+        from .hedge import AutoCommittee, Committee
 
+        if self.final == "autocommittee":
+            return AutoCommittee(presolve=self.presolve)
         return Committee(presolve=self.presolve)
 
     def _choose(self, ctx: Context, idx: np.ndarray) -> tuple[tuple[str, ...] | None, dict]:
