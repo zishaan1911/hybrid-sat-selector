@@ -91,6 +91,7 @@ class AutoCommittee(Committee):
                     ctx.k,
                 )
                 totals[s] += cost.sum()
+        ctx.release([idx[tr] for tr, _ in ctx.inner_splits(idx)])
         self.scores_ = dict(zip(self.SHARES, (totals / len(idx)).tolist(), strict=True))
         self.share = self.SHARES[int(totals.argmin())]
         return super().fit(ctx, idx)

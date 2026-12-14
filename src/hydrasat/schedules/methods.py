@@ -110,7 +110,9 @@ class Context:
             self.has_features = np.isfinite(self.embeddings).all(axis=1)
         sat_cost = feature_overhead(sc)
         if self.feature_steps is not None and sc.feature_costs is not None:
-            chosen = [c for c in step_closure(sc, self.feature_steps) if c in sc.feature_costs.columns]
+            chosen = [
+                c for c in step_closure(sc, self.feature_steps) if c in sc.feature_costs.columns
+            ]
             costs = sc.feature_costs[chosen].to_numpy(dtype=np.float64)
             sat_cost = np.nansum(np.where(np.isfinite(costs), costs, 0.0), axis=1)
         if self.representation_cost is None:
@@ -125,7 +127,9 @@ class Context:
     def cutoff(self) -> float:
         return float(self.scenario.cutoff)
 
-    def inner_splits(self, idx: np.ndarray, n: int = 5, seed: int = 0) -> list[tuple[np.ndarray, np.ndarray]]:
+    def inner_splits(
+        self, idx: np.ndarray, n: int = 5, seed: int = 0
+    ) -> list[tuple[np.ndarray, np.ndarray]]:
         """Inner folds over ``idx`` (positions into idx), family-grouped if ``grouped``."""
         if self.grouped:
             g = self.groups[idx]
@@ -138,15 +142,29 @@ class Context:
     def forest(self, idx: np.ndarray, target: str = "cost", balanced: bool = False) -> Forest:
         key = ("forest", np.asarray(idx, dtype=int).tobytes(), target, balanced)
         if key not in self._cache:
-            self._cache[key] = Forest(target=target, balanced=balanced, seed=self.seed).fit(self, idx)
+            self._cache[key] = Forest(target=target, balanced=balanced, seed=self.seed).fit(
+                self, idx
+            )
         return self._cache[key]
+
+    def release(self, train_sets: list[np.ndarray]) -> None:
+        """Drop cached forests fitted on these training sets (inner-CV folds used once).
+
+        Inner-fold forests are needed only while a choice is being made; keeping every one
+        across ten outer folds and several feature subsets exhausts memory on INDU.
+        """
+        keys = {np.asarray(t, dtype=int).tobytes() for t in train_sets}
+        for key in [k for k in self._cache if k[0] == "forest" and k[1] in keys]:
+            del self._cache[key]
 
     def family_weights(self, idx: np.ndarray) -> np.ndarray:
         """1 / family size within ``idx``: every family carries equal total weight."""
         _, inverse, counts = np.unique(self.groups[idx], return_inverse=True, return_counts=True)
         return 1.0 / counts[inverse]
 
-    def calibration(self, idx: np.ndarray, n_inner: int) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    def calibration(
+        self, idx: np.ndarray, n_inner: int
+    ) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
         """Cross-fitted (rows, mean, std) for every training row with features."""
         idx = np.asarray(idx, dtype=int)
         key = ("calib", idx.tobytes(), n_inner)
@@ -212,8 +230,11 @@ class Forest:
             raise ValueError(f"unknown target {target!r}")
         self.target, self.balanced = target, balanced
         self.params = {
-            "n_estimators": n_trees, "min_samples_leaf": min_leaf, "max_features": max_features,
-            "random_state": seed, "n_jobs": 1,
+            "n_estimators": n_trees,
+            "min_samples_leaf": min_leaf,
+            "max_features": max_features,
+            "random_state": seed,
+            "n_jobs": 1,
         }
 
     def fit(self, ctx: Context, idx: np.ndarray) -> Forest:
@@ -329,20 +350,31 @@ class Select:
         """Presolve budget by inner CV (family-grouped when families are held out)."""
         totals = np.zeros(len(self.BUDGETS))
         for tr, te in ctx.inner_splits(idx):
-            inner = Select(self.model, 0.0, self.balanced, self.target, self.fam_weight).fit(ctx, idx[tr])
+            inner = Select(self.model, 0.0, self.balanced, self.target, self.fam_weight).fit(
+                ctx, idx[tr]
+            )
             rows = idx[te]
             picks = inner.choices(rows)
             for b, budget in enumerate(self.BUDGETS):
                 pre = presolver(ctx, idx[tr], budget, self.balanced)
                 plans = [[*pre, (FEATURES, 0.0), (int(a), ctx.cutoff)] for a in picks]
-                c, _ = schedule_costs(ctx.scenario.runtime, ctx.scenario.solved, plans, rows,
-                                      ctx.cutoff, ctx.feature_cost, ctx.k)
+                c, _ = schedule_costs(
+                    ctx.scenario.runtime,
+                    ctx.scenario.solved,
+                    plans,
+                    rows,
+                    ctx.cutoff,
+                    ctx.feature_cost,
+                    ctx.k,
+                )
                 totals[b] += c.sum()
         return float(self.BUDGETS[int(totals.argmin())])
 
     def fit(self, ctx: Context, idx: np.ndarray) -> Select:
         self.ctx, self.sbs_ = ctx, sbs_index(ctx, idx)
-        self.budget_ = self._choose_budget(ctx, idx) if self.presolve == "auto" else float(self.presolve)
+        self.budget_ = (
+            self._choose_budget(ctx, idx) if self.presolve == "auto" else float(self.presolve)
+        )
         self.pre_ = presolver(ctx, idx, self.budget_, self.balanced)
         if self.model == "forest":
             self.forest_ = ctx.forest(idx, self.target, self.fam_weight)
@@ -402,7 +434,8 @@ class Sunny:
         if total == 0:
             return [(backup, ctx.cutoff)]
         mean_time = {
-            a: float(np.mean(t[solved_by[:, a], a])) if solved_by[:, a].any() else np.inf for a in shares
+            a: float(np.mean(t[solved_by[:, a], a])) if solved_by[:, a].any() else np.inf
+            for a in shares
         }
         order = sorted(shares, key=lambda a: mean_time[a])
         return [(a, ctx.cutoff * shares[a] / total) for a in order if shares[a] > 0]
@@ -524,7 +557,9 @@ class ForestSchedule:
             nz = weights > 0
             t, wt = train_times[nz], weights[nz]
             if self.objective == "par":
-                plan = best_schedule(t, allowed=allowed, budget=budget, weights=wt, cutoff=budget, k=ctx.k)
+                plan = best_schedule(
+                    t, allowed=allowed, budget=budget, weights=wt, cutoff=budget, k=ctx.k
+                )
             else:
                 plan = greedy_schedule(t, allowed=allowed, budget=budget, weights=wt)
             out.append([*self.pre_, (FEATURES, 0.0), *plan])
@@ -546,7 +581,9 @@ class AutoHedge:
     BUDGETS = (0.0, 20.0, 50.0, 100.0, 250.0)
     POSTS = ("select", "sched")
 
-    def __init__(self, budgets: tuple[float, ...] | None = None, posts: tuple[str, ...] | None = None):
+    def __init__(
+        self, budgets: tuple[float, ...] | None = None, posts: tuple[str, ...] | None = None
+    ):
         self.budgets = tuple(budgets or self.BUDGETS)
         self.posts = tuple(posts or self.POSTS)
         self.name = "AutoHedge"
@@ -565,8 +602,15 @@ class AutoHedge:
             rows = idx[te]
             for g, (budget, post) in enumerate(grid):
                 m = self._make(budget, post).fit(ctx, idx[tr])
-                c, _ = schedule_costs(ctx.scenario.runtime, ctx.scenario.solved, m.plan(rows), rows,
-                                      ctx.cutoff, ctx.feature_cost, ctx.k)
+                c, _ = schedule_costs(
+                    ctx.scenario.runtime,
+                    ctx.scenario.solved,
+                    m.plan(rows),
+                    rows,
+                    ctx.cutoff,
+                    ctx.feature_cost,
+                    ctx.k,
+                )
                 totals[g] += c.sum()
         self.choice_ = grid[int(totals.argmin())]
         self.inner_par10_ = dict(zip(grid, totals / len(idx), strict=True))

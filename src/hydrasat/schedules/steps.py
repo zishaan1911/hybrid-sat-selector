@@ -109,6 +109,9 @@ class AutoSteps:
                         ctx.k,
                     )
                     totals[c] += cost.sum()
+        inner_train = [idx[tr] for tr, _ in ctx.inner_splits(idx)]
+        for steps in cands:
+            self._context(ctx, steps).release(inner_train)
         scores = {
             "all" if c is None else "+".join(c): float(t / len(idx))
             for c, t in zip(cands, totals, strict=True)

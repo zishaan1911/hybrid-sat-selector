@@ -135,7 +135,11 @@ def greedy_schedule(
         left -= b
 
     if finish and left > 1e-9:
-        gains = (w[open_, None] * (sub[open_] <= left)).sum(axis=0) if open_.any() else np.zeros(len(allowed))
+        gains = (
+            (w[open_, None] * (sub[open_] <= left)).sum(axis=0)
+            if open_.any()
+            else np.zeros(len(allowed))
+        )
         # Break ties (including "nothing left to win") by most scenarios solved overall.
         overall = (w[:, None] * np.isfinite(sub)).sum(axis=0)
         order = np.lexsort((-overall, -gains))
@@ -191,7 +195,9 @@ def best_schedule(
     candidates += [[(a, budget)] for a in allowed]
     scores = [expected_cost(p, times, weights, cutoff, k) for p in candidates]
     # Ties (e.g. no evidence at all) go to the simplest plan: fewest solvers.
-    order = sorted(range(len(candidates)), key=lambda i: (round(scores[i], 6), schedule_size(candidates[i])))
+    order = sorted(
+        range(len(candidates)), key=lambda i: (round(scores[i], 6), schedule_size(candidates[i]))
+    )
     return candidates[order[0]]
 
 

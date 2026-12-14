@@ -134,7 +134,9 @@ class Satzilla12(_FeatureSpace):
         for (a, b), m in self.models_.items():
             if m is None:
                 continue
-            a_wins = np.full(len(rows), float(m)) if isinstance(m, int) else m.predict(x).astype(float)
+            a_wins = (
+                np.full(len(rows), float(m)) if isinstance(m, int) else m.predict(x).astype(float)
+            )
             votes[a] += a_wins
             votes[b] += 1.0 - a_wins
         table = np.stack([votes[a] for a in self.solvers_], axis=1)
