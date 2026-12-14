@@ -76,3 +76,16 @@ def test_explicit_probing_cost_on_the_features_slot_overrides_the_default():
     # Default: full probing (30 s); explicit: a cheap subset that cost 2 s.
     assert run_schedule(runtime, solved, [(FEATURES, 0.0), (0, 100.0)], 1000, feature_cost=30) == (True, 80.0)
     assert run_schedule(runtime, solved, [(FEATURES, 2.0), (0, 100.0)], 1000, feature_cost=30) == (True, 52.0)
+
+
+def test_one_standard_error_rule_keeps_the_default_unless_the_gain_is_clear():
+    from hydrasat.schedules.hedge import choose
+
+    rng = np.random.default_rng(0)
+    base = rng.uniform(0, 100, 200)
+    noise = rng.normal(0, 30, 200)
+    noisy = np.vstack([base, base - 1 + noise - noise.mean()])  # gain of exactly 1, SE ~2
+    clear = np.vstack([base, base - 20])  # large, consistent gain
+    assert choose(noisy, default=0, rule="min") == 1
+    assert choose(noisy, default=0, rule="1se") == 0
+    assert choose(clear, default=0, rule="1se") == 1

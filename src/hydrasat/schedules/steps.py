@@ -36,7 +36,11 @@ class AutoSteps:
     """Feature-step subset by inner CV, then a final pipeline on that subset.
 
     ``final``: 'select' (Presolve+Select(forest)), 'sched' (Presolve+ForestSched[par]),
-    'committee' (Presolve+Committee) or 'autocommittee' (Presolve+AutoCommittee). The subset is always chosen with the fast
+    'committee' (Presolve+Committee) or 'autocommittee' (Presolve+AutoCommittee).
+
+    ``final='joint'`` chooses the subset and the committee share together, scoring every
+    (subset, share) pair by inner CV of the committee itself, with the one-standard-error
+    rule toward the standard pipeline (all features, forest only). The subset is always chosen with the fast
     Presolve+Select(forest) evaluator, so the choice does not depend on the final step.
     """
 
@@ -119,9 +123,34 @@ class AutoSteps:
         ctx._cache[key] = (cands[int(totals.argmin())], scores)
         return ctx._cache[key]
 
+    def _choose_joint(self, ctx: Context, idx: np.ndarray):
+        from .hedge import SHARES, choose, share_costs
+
+        key = ("autosteps_joint", idx.tobytes(), self.presolve)
+        if key not in ctx._cache:
+            cands = self._candidates(ctx, idx)
+            costs = np.concatenate(
+                [share_costs(self._context(ctx, c), idx, self.presolve) for c in cands]
+            )
+            pairs = [(c, s) for c in cands for s in SHARES]
+            best = choose(costs, pairs.index((None, 1.0)), "1se")
+            scores = {
+                f"{'all' if c is None else '+'.join(c)}|{s:g}": float(v)
+                for (c, s), v in zip(pairs, costs.mean(axis=1), strict=True)
+            }
+            ctx._cache[key] = (*pairs[best], scores)
+        return ctx._cache[key]
+
     def fit(self, ctx: Context, idx: np.ndarray) -> AutoSteps:
         idx = np.asarray(idx, dtype=int)
         self.ctx = ctx
+        if self.final == "joint":
+            from .hedge import Committee
+
+            self.steps_, self.share_, self.scores_ = self._choose_joint(ctx, idx)
+            self.sub_ = self._context(ctx, self.steps_)
+            self.model_ = Committee(presolve=self.presolve, share=self.share_).fit(self.sub_, idx)
+            return self
         self.steps_, self.scores_ = self._choose(ctx, idx)
         self.sub_ = self._context(ctx, self.steps_)
         self.model_ = self._final(self.sub_).fit(self.sub_, idx)

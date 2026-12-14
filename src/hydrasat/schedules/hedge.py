@@ -56,6 +56,55 @@ class Committee:
         return out
 
 
+SHARES = (0.0, 0.3, 0.5, 0.7, 1.0)
+
+
+def share_costs(ctx: Context, idx: np.ndarray, presolve: float) -> np.ndarray:
+    """Inner-CV cost of every share: (len(SHARES), len(idx)), columns in inner-fold order.
+
+    Cached on the context: AutoCommittee, its 1-SE variant and AutoSteps[joint] on the
+    same fold share one computation.
+    """
+    key = ("share_costs", np.asarray(idx, dtype=int).tobytes(), presolve)
+    if key in ctx._cache:
+        return ctx._cache[key]
+    blocks = []
+    for tr, te in ctx.inner_splits(idx):
+        rows = idx[te]
+        inner = Committee(presolve=presolve).fit(ctx, idx[tr])
+        block = np.empty((len(SHARES), len(rows)))
+        for s, share in enumerate(SHARES):
+            inner.share = share
+            block[s], _ = schedule_costs(
+                ctx.scenario.runtime,
+                ctx.scenario.solved,
+                inner.plan(rows),
+                rows,
+                ctx.cutoff,
+                ctx.feature_cost,
+                ctx.k,
+            )
+        blocks.append(block)
+    ctx.release([idx[tr] for tr, _ in ctx.inner_splits(idx)])
+    ctx._cache[key] = np.concatenate(blocks, axis=1)
+    return ctx._cache[key]
+
+
+def choose(costs: np.ndarray, default: int, rule: str) -> int:
+    """Row of ``costs`` (options x instances) with the lowest mean cost.
+
+    rule 'min' takes it outright. Rule '1se' (Breiman's one-standard-error rule) keeps
+    ``default`` unless the best option beats it by more than the standard error of their
+    paired per-instance difference, so a noisy inner estimate cannot move the decision.
+    """
+    best = int(costs.mean(axis=1).argmin())
+    if rule == "1se" and best != default:
+        d = costs[default] - costs[best]
+        if d.mean() <= d.std(ddof=1) / np.sqrt(len(d)):
+            return default
+    return best
+
+
 class AutoCommittee(Committee):
     """`Committee` with its time share chosen per scenario by inner cross-validation.
 
@@ -64,34 +113,21 @@ class AutoCommittee(Committee):
     model to trust on disagreements differs between scenarios (E12: the forest on SAT18
     with families held out, the pairwise vote on INDU with cheap probing), so it is learnt
     on the training fold, with inner folds family-grouped when families are held out.
+    ``rule='1se'`` keeps the forest (share 1) unless another share is better by more than
+    one standard error.
     """
 
-    SHARES = (0.0, 0.3, 0.5, 0.7, 1.0)
+    SHARES = SHARES
 
-    def __init__(self, presolve: float = 100.0) -> None:
+    def __init__(self, presolve: float = 100.0, rule: str = "min") -> None:
         super().__init__(presolve=presolve, share=0.5)
+        self.rule = rule
         pre = f"Presolve{presolve:g}+" if presolve else ""
-        self.name = f"{pre}AutoCommittee"
+        self.name = f"{pre}AutoCommittee" + ("[1se]" if rule == "1se" else "")
 
     def fit(self, ctx: Context, idx: np.ndarray) -> AutoCommittee:
         idx = np.asarray(idx, dtype=int)
-        totals = np.zeros(len(self.SHARES))
-        for tr, te in ctx.inner_splits(idx):
-            rows = idx[te]
-            inner = Committee(presolve=self.presolve).fit(ctx, idx[tr])
-            for s, share in enumerate(self.SHARES):
-                inner.share = share
-                cost, _ = schedule_costs(
-                    ctx.scenario.runtime,
-                    ctx.scenario.solved,
-                    inner.plan(rows),
-                    rows,
-                    ctx.cutoff,
-                    ctx.feature_cost,
-                    ctx.k,
-                )
-                totals[s] += cost.sum()
-        ctx.release([idx[tr] for tr, _ in ctx.inner_splits(idx)])
-        self.scores_ = dict(zip(self.SHARES, (totals / len(idx)).tolist(), strict=True))
-        self.share = self.SHARES[int(totals.argmin())]
+        costs = share_costs(ctx, idx, self.presolve)
+        self.scores_ = dict(zip(SHARES, costs.mean(axis=1).tolist(), strict=True))
+        self.share = SHARES[choose(costs, SHARES.index(1.0), self.rule)]
         return super().fit(ctx, idx)

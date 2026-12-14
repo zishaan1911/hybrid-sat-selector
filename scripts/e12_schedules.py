@@ -85,6 +85,10 @@ def methods(grid: str):
     if grid == "competitors":
         return [SBS(), Select("forest"), Select("forest", presolve=100),
                 Isac(), ThreeS(), Satzilla12(), Satzilla12(presolve=100), Sunny(), Select("clf")]
+    if grid == "joint":
+        return [SBS(), Select("forest", presolve=100), Satzilla12(presolve=100),
+                AutoCommittee(presolve=100), AutoCommittee(presolve=100, rule="1se"),
+                AutoSteps("joint")]
     if grid == "final":
         return [SBS(), Select("forest", presolve=100), Satzilla12(presolve=100),
                 AutoCommittee(presolve=100), AutoSteps("select"), AutoSteps("autocommittee")]
@@ -161,7 +165,8 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
             elif isinstance(m, Committee):
                 choices.append(float(m.disagree_.mean()))
             if isinstance(m, AutoSteps):
-                choices.append("all" if m.steps_ is None else "+".join(m.steps_))
+                steps = "all" if m.steps_ is None else "+".join(m.steps_)
+                choices.append(f"{steps}|{m.share_:g}" if m.final == "joint" else steps)
             if isinstance(m, ForestSchedule) and m.alpha is not None:
                 sets = m.candidate_sets(test)
                 good = m._good(test)
@@ -214,7 +219,7 @@ def _kwargs(m) -> dict:
     if isinstance(m, Sunny):
         return {"k": m.k, "max_size": m.max_size}
     if isinstance(m, AutoCommittee):
-        return {"presolve": m.presolve}
+        return {"presolve": m.presolve, "rule": m.rule}
     if isinstance(m, Committee):
         return {"presolve": m.presolve, "share": m.share}
     if isinstance(m, AutoSteps):
@@ -246,7 +251,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", required=True)
     ap.add_argument("--split", choices=["random", "family", "both"], default="both")
-    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf", "robust", "autohedge", "competitors", "committee", "core", "steps", "autosteps", "hedge", "final"], default="full")
+    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf", "robust", "autohedge", "competitors", "committee", "core", "steps", "autosteps", "hedge", "final", "joint"], default="full")
     ap.add_argument("--out")
     ap.add_argument("--skip", default="", help="comma-separated method names to leave out")
     ap.add_argument("--ref", default="Select(forest)", help="method every other one is compared with")
