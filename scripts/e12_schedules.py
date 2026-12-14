@@ -84,6 +84,9 @@ def methods(grid: str):
     if grid == "competitors":
         return [SBS(), Select("forest"), Select("forest", presolve=100),
                 Isac(), ThreeS(), Satzilla12(), Satzilla12(presolve=100), Sunny(), Select("clf")]
+    if grid == "steps":
+        return [SBS(), Select("forest"), Select("forest", presolve=100),
+                ForestSchedule(presolve=100, objective="par")]
     if grid == "core":
         return [SBS(), Select("forest"), Select("forest", presolve=100),
                 ForestSchedule(presolve=100, objective="par"), Satzilla12(presolve=100),
@@ -225,7 +228,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", required=True)
     ap.add_argument("--split", choices=["random", "family", "both"], default="both")
-    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf", "robust", "autohedge", "competitors", "committee", "core"], default="full")
+    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf", "robust", "autohedge", "competitors", "committee", "core", "steps"], default="full")
     ap.add_argument("--out")
     ap.add_argument("--skip", default="", help="comma-separated method names to leave out")
     ap.add_argument("--ref", default="Select(forest)", help="method every other one is compared with")
