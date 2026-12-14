@@ -281,3 +281,36 @@ def paired_costs(
         wins_a=int((delta < -1e-9).sum()),
         wins_b=int((delta > 1e-9).sum()),
     )
+
+
+def sign_flip_test(delta: np.ndarray, n_perm: int = 100_000, seed: int = 0) -> float:
+    """Two-sided paired permutation test of the *mean* of per-instance differences.
+
+    Under the null that the two methods are exchangeable on every instance, each
+    difference is equally likely to have either sign. The p-value is the share of random
+    sign assignments whose |mean| reaches the observed one (with the +1 correction, so it
+    is never 0). Unlike the Wilcoxon signed-rank test it targets the mean, which is what
+    PAR10 is.
+    """
+    delta = np.asarray(delta, dtype=float)
+    observed = abs(delta.mean())
+    rng = np.random.default_rng(seed)
+    hits, done = 0, 0
+    while done < n_perm:
+        block = min(10_000, n_perm - done)
+        signs = rng.integers(0, 2, size=(block, delta.size), dtype=np.int8) * 2 - 1
+        hits += int((np.abs(signs @ delta) / delta.size >= observed - 1e-12).sum())
+        done += block
+    return (hits + 1) / (n_perm + 1)
+
+
+def holm(p_values: list[float]) -> list[float]:
+    """Holm–Bonferroni adjusted p-values, in the input order."""
+    p = np.asarray(p_values, dtype=float)
+    order = np.argsort(p)
+    adjusted = np.empty_like(p)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(p) - rank) * p[i]))
+        adjusted[i] = running
+    return adjusted.tolist()
