@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 
 from .competitors import Satzilla12
-from .core import FEATURES, Slot
+from .core import FEATURES, Slot, schedule_costs
 from .methods import Context, Select, presolver, weighted_stats
 
 
@@ -54,3 +54,43 @@ class Committee:
             left = max(ctx.cutoff - pre_time - ctx.feature_cost[row], 1.0)
             out.append([*head, (int(first), self.share * left), (int(second), ctx.cutoff)])
         return out
+
+
+class AutoCommittee(Committee):
+    """`Committee` with its time share chosen per scenario by inner cross-validation.
+
+    The share ranges over {0, 0.3, 0.5, 0.7, 1}: 1 runs the forest's pick alone, 0 hands
+    the instance to SATzilla-2012's pick, and values between hedge across the two. Which
+    model to trust on disagreements differs between scenarios (E12: the forest on SAT18
+    with families held out, the pairwise vote on INDU with cheap probing), so it is learnt
+    on the training fold, with inner folds family-grouped when families are held out.
+    """
+
+    SHARES = (0.0, 0.3, 0.5, 0.7, 1.0)
+
+    def __init__(self, presolve: float = 100.0) -> None:
+        super().__init__(presolve=presolve, share=0.5)
+        pre = f"Presolve{presolve:g}+" if presolve else ""
+        self.name = f"{pre}AutoCommittee"
+
+    def fit(self, ctx: Context, idx: np.ndarray) -> AutoCommittee:
+        idx = np.asarray(idx, dtype=int)
+        totals = np.zeros(len(self.SHARES))
+        for tr, te in ctx.inner_splits(idx):
+            rows = idx[te]
+            inner = Committee(presolve=self.presolve).fit(ctx, idx[tr])
+            for s, share in enumerate(self.SHARES):
+                inner.share = share
+                cost, _ = schedule_costs(
+                    ctx.scenario.runtime,
+                    ctx.scenario.solved,
+                    inner.plan(rows),
+                    rows,
+                    ctx.cutoff,
+                    ctx.feature_cost,
+                    ctx.k,
+                )
+                totals[s] += cost.sum()
+        self.scores_ = dict(zip(self.SHARES, (totals / len(idx)).tolist(), strict=True))
+        self.share = self.SHARES[int(totals.argmin())]
+        return super().fit(ctx, idx)

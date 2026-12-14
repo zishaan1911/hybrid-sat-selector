@@ -27,7 +27,7 @@ from hydrasat.eval.diagnostics import paired_costs
 from hydrasat.eval.splits import family_folds
 from hydrasat.schedules.competitors import Isac, Satzilla12, ThreeS
 from hydrasat.schedules.core import schedule_costs, schedule_size
-from hydrasat.schedules.hedge import Committee
+from hydrasat.schedules.hedge import AutoCommittee, Committee
 from hydrasat.schedules.methods import (
     SBS,
     AutoHedge,
@@ -37,6 +37,7 @@ from hydrasat.schedules.methods import (
     Static,
     Sunny,
 )
+from hydrasat.schedules.steps import AutoSteps
 
 
 def methods(grid: str):
@@ -84,6 +85,12 @@ def methods(grid: str):
     if grid == "competitors":
         return [SBS(), Select("forest"), Select("forest", presolve=100),
                 Isac(), ThreeS(), Satzilla12(), Satzilla12(presolve=100), Sunny(), Select("clf")]
+    if grid == "hedge":
+        return [SBS(), Select("forest", presolve=100), Satzilla12(presolve=100),
+                Committee(presolve=100), AutoCommittee(presolve=100)]
+    if grid == "autosteps":
+        return [SBS(), Select("forest", presolve=100), Committee(presolve=100),
+                AutoSteps("select"), AutoSteps("sched"), AutoSteps("committee")]
     if grid == "steps":
         return [SBS(), Select("forest"), Select("forest", presolve=100),
                 ForestSchedule(presolve=100, objective="par")]
@@ -146,8 +153,12 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
             size[test] = [schedule_size(p) for p in plans]
             if isinstance(m, AutoHedge):
                 choices.append(m.choice_)
-            if isinstance(m, Committee):
+            if isinstance(m, AutoCommittee):
+                choices.append([m.share, float(m.disagree_.mean())])
+            elif isinstance(m, Committee):
                 choices.append(float(m.disagree_.mean()))
+            if isinstance(m, AutoSteps):
+                choices.append("all" if m.steps_ is None else "+".join(m.steps_))
             if isinstance(m, ForestSchedule) and m.alpha is not None:
                 sets = m.candidate_sets(test)
                 good = m._good(test)
@@ -199,8 +210,12 @@ def _kwargs(m) -> dict:
         return {"objective": m.objective}
     if isinstance(m, Sunny):
         return {"k": m.k, "max_size": m.max_size}
+    if isinstance(m, AutoCommittee):
+        return {"presolve": m.presolve}
     if isinstance(m, Committee):
         return {"presolve": m.presolve, "share": m.share}
+    if isinstance(m, AutoSteps):
+        return {"final": m.final, "presolve": m.presolve}
     if isinstance(m, ThreeS):
         return {"presolve_share": m.presolve_share, "k": m.k}
     if isinstance(m, Satzilla12):
@@ -228,7 +243,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", required=True)
     ap.add_argument("--split", choices=["random", "family", "both"], default="both")
-    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf", "robust", "autohedge", "competitors", "committee", "core", "steps"], default="full")
+    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf", "robust", "autohedge", "competitors", "committee", "core", "steps", "autosteps", "hedge"], default="full")
     ap.add_argument("--out")
     ap.add_argument("--skip", default="", help="comma-separated method names to leave out")
     ap.add_argument("--ref", default="Select(forest)", help="method every other one is compared with")

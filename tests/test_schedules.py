@@ -68,3 +68,11 @@ def test_best_schedule_falls_back_to_selection_when_hedging_does_not_pay():
     plan = best_schedule(times, budget=5000, cutoff=5000)
     assert expected_cost(plan, times, None, 5000) <= expected_cost([(0, 5000)], times, None, 5000)
     assert expected_cost(plan, times, None, 5000) < 10 * 5000
+
+
+def test_explicit_probing_cost_on_the_features_slot_overrides_the_default():
+    runtime = np.array([50.0])
+    solved = np.array([True])
+    # Default: full probing (30 s); explicit: a cheap subset that cost 2 s.
+    assert run_schedule(runtime, solved, [(FEATURES, 0.0), (0, 100.0)], 1000, feature_cost=30) == (True, 80.0)
+    assert run_schedule(runtime, solved, [(FEATURES, 2.0), (0, 100.0)], 1000, feature_cost=30) == (True, 52.0)

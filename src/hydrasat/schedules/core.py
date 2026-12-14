@@ -54,7 +54,9 @@ def run_schedule(
         if elapsed >= cutoff:
             break
         if algorithm == FEATURES:
-            elapsed += feature_cost
+            # A positive budget on the FEATURES slot is an explicit probing cost (a plan
+            # that probes only some feature steps); 0 means "the scenario's full probing".
+            elapsed += budget if budget > 0 else feature_cost
             continue
         allowed = min(budget, cutoff - elapsed)
         took = runtime[algorithm]
