@@ -25,9 +25,12 @@ from hydrasat.data.scenario import Scenario
 from hydrasat.eval.crossval import fold_indices
 from hydrasat.eval.diagnostics import paired_costs
 from hydrasat.eval.splits import family_folds
+from hydrasat.schedules.competitors import Isac, Satzilla12, ThreeS
 from hydrasat.schedules.core import schedule_costs, schedule_size
+from hydrasat.schedules.hedge import Committee
 from hydrasat.schedules.methods import (
     SBS,
+    AutoHedge,
     Context,
     ForestSchedule,
     Select,
@@ -63,6 +66,32 @@ def methods(grid: str):
         sweep += [ForestSchedule(presolve=t, objective="par") for t in (50, 100, 250)]
         sweep += [ForestSchedule(alpha=0.1, presolve=100, objective="par")]
         return sweep
+    if grid == "robust":
+        out = [SBS(), Select("forest")]
+        for target in ("cost", "relative"):
+            for fw in (False, True):
+                if target == "cost" and not fw:
+                    continue
+                out.append(Select("forest", target=target, fam_weight=fw))
+        out += [Select("forest", presolve=100), Select("forest", presolve="auto")]
+        out += [Select("forest", presolve=100, target="relative"),
+                Select("forest", presolve=100, target="relative", fam_weight=True),
+                Select("forest", presolve="auto", target="relative", fam_weight=True)]
+        return out
+    if grid == "autohedge":
+        return [SBS(), Select("forest"), Select("forest", presolve=100),
+                ForestSchedule(presolve=100, objective="par"), AutoHedge()]
+    if grid == "competitors":
+        return [SBS(), Select("forest"), Select("forest", presolve=100),
+                Isac(), ThreeS(), Satzilla12(), Satzilla12(presolve=100), Sunny(), Select("clf")]
+    if grid == "core":
+        return [SBS(), Select("forest"), Select("forest", presolve=100),
+                ForestSchedule(presolve=100, objective="par"), Satzilla12(presolve=100),
+                Committee(presolve=100)]
+    if grid == "committee":
+        return [SBS(), Select("forest", presolve=100), Satzilla12(presolve=100),
+                Committee(presolve=0), Committee(presolve=100),
+                Committee(presolve=100, share=0.3), Committee(presolve=100, share=0.7)]
     if grid == "clf":
         return [SBS(), Select("forest"), Select("clf")]
     if grid == "balanced":
@@ -82,12 +111,17 @@ def splits_for(scenario: Scenario, split: str):
     return [(np.flatnonzero(folds != f), np.flatnonzero(folds == f)) for f in np.unique(folds)]
 
 
-def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()) -> dict:
-    ctx = Context(scenario, grouped=split == "family")
+REF = "Select(forest)"
+
+
+def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset(),
+        steps: tuple[str, ...] | None = None, seed: int = 0) -> dict:
+    ctx = Context(scenario, grouped=split == "family", feature_steps=steps, seed=seed)
     folds = splits_for(scenario, split)
     n = scenario.n_instances
     vbs = ctx.cost.min(axis=1)
-    out: dict = {"scenario": scenario.name, "split": split, "methods": {}}
+    out: dict = {"scenario": scenario.name, "split": split, "methods": {},
+                 "feature_steps": list(steps) if steps else "all", "seed": seed}
     per_instance = {}
     for factory in methods(grid):
         name = factory.name
@@ -98,6 +132,7 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
         size = np.zeros(n)
         covered = np.full(n, np.nan)
         t0 = time.time()
+        choices: list = []
         for train, test in folds:
             m = type(factory)(**_kwargs(factory)).fit(ctx, train)
             plans = m.plan(test)
@@ -106,6 +141,10 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
             )
             cost[test], hit[test] = c, h
             size[test] = [schedule_size(p) for p in plans]
+            if isinstance(m, AutoHedge):
+                choices.append(m.choice_)
+            if isinstance(m, Committee):
+                choices.append(float(m.disagree_.mean()))
             if isinstance(m, ForestSchedule) and m.alpha is not None:
                 sets = m.candidate_sets(test)
                 good = m._good(test)
@@ -113,6 +152,7 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
                 no_feat = ~ctx.has_features[test]
                 covered[test[no_feat]] = np.nan
         per_instance[name] = cost
+        out.setdefault("costs", {})[name] = [round(float(v), 3) for v in cost]
         out["methods"][name] = {
             "par10": float(cost.mean()),
             "solved": int(hit.sum()),
@@ -120,6 +160,10 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
             "coverage": None if np.isnan(covered).all() else float(np.nanmean(covered)),
             "seconds": round(time.time() - t0, 1),
         }
+        if choices:
+            out["methods"][name]["fold_choices"] = [
+                list(c) if isinstance(c, tuple) else c for c in choices
+            ]
         print(f"  {name:<40} PAR10 {cost.mean():>9,.0f}  solved {hit.sum():>4}/{n}  "
               f"size {size.mean():4.2f}" + (f"  cov {np.nanmean(covered):.3f}" if not np.isnan(covered).all() else "")
               + f"  ({time.time() - t0:.0f}s)", flush=True)
@@ -130,7 +174,7 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
     out["vbs"] = float(vbs.mean())
     out["vbs_solved"] = int(np.isfinite(ctx.times).any(axis=1).sum())
 
-    ref = "Select(forest)"
+    ref = REF
     out["comparisons"] = []
     for name, cost in per_instance.items():
         if name in (ref, "SBS"):
@@ -142,7 +186,8 @@ def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()
 
 def _kwargs(m) -> dict:
     if isinstance(m, Select):
-        return {"model": m.model, "presolve": m.presolve, "balanced": m.balanced}
+        return {"model": m.model, "presolve": m.presolve, "balanced": m.balanced,
+                "target": m.target, "fam_weight": m.fam_weight}
     if isinstance(m, ForestSchedule):
         return {"alpha": m.alpha, "adaptive": m.adaptive, "presolve": m.presolve,
                 "good_factor": m.good_factor, "n_inner": m.n_inner, "objective": m.objective,
@@ -151,6 +196,12 @@ def _kwargs(m) -> dict:
         return {"objective": m.objective}
     if isinstance(m, Sunny):
         return {"k": m.k, "max_size": m.max_size}
+    if isinstance(m, Committee):
+        return {"presolve": m.presolve, "share": m.share}
+    if isinstance(m, ThreeS):
+        return {"presolve_share": m.presolve_share, "k": m.k}
+    if isinstance(m, Satzilla12):
+        return {"top": m.top, "n_trees": m.n_trees, "presolve": m.presolve}
     return {}
 
 
@@ -162,7 +213,7 @@ def table(result: dict) -> str:
         lines.append(f"| {name} | {r['par10']:,.0f} | {r['solved']} | {100 * r['gap_closed']:.1f}% | "
                      f"{r['mean_size']:.2f} | {cov} |")
     lines.append(f"| VBS | {result['vbs']:,.0f} | {result['vbs_solved']} | 100% | 1 | |")
-    lines += ["", "Paired vs Select(forest) (negative = better than selection):", ""]
+    lines += ["", f"Paired vs {REF} (negative = better than the reference):", ""]
     for c in result["comparisons"]:
         sig = "significant" if c["significant"] else "n.s."
         lines.append(f"- {c['name_a']}: {c['difference']:+,.0f} [{c['ci_low']:+,.0f}, {c['ci_high']:+,.0f}], "
@@ -174,17 +225,29 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenario", required=True)
     ap.add_argument("--split", choices=["random", "family", "both"], default="both")
-    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf"], default="full")
+    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf", "robust", "autohedge", "competitors", "committee", "core"], default="full")
     ap.add_argument("--out")
     ap.add_argument("--skip", default="", help="comma-separated method names to leave out")
+    ap.add_argument("--ref", default="Select(forest)", help="method every other one is compared with")
+    ap.add_argument("--steps", default="all",
+                    help="feature steps to probe: 'all', 'tud' (every tud_* step), or a comma list")
+    ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     if "SAT20" in args.scenario:
         raise SystemExit("SAT20-MAIN is reserved for the pre-registered confirmation (E13).")
+    global REF
+    REF = args.ref
     scenario = Scenario.load(args.scenario)
     results = []
     for split in (["random", "family"] if args.split == "both" else [args.split]):
         print(f"== {scenario.name} / {split}", flush=True)
-        r = run(scenario, split, args.grid, frozenset(filter(None, args.skip.split(","))))
+        steps = None
+        if args.steps == "tud":
+            steps = tuple(k for k in scenario.metadata["feature_steps"] if k.startswith("tud"))
+        elif args.steps != "all":
+            steps = tuple(args.steps.split(","))
+        r = run(scenario, split, args.grid, frozenset(filter(None, args.skip.split(","))),
+                steps, args.seed)
         print(table(r), flush=True)
         results.append(r)
     if args.out:

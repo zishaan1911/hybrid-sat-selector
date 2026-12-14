@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "SAT03-16_INDU",
+    "split": "family",
+    "methods": {
+      "SBS": {
+        "par10": 10619.825758500001,
+        "solved": 1591,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 0.0,
+        "gap_closed": 0.0
+      },
+      "Select(forest)": {
+        "par10": 10095.6495285,
+        "solved": 1613,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 631.5,
+        "gap_closed": 0.14447715444166545
+      },
+      "Select(clf)": {
+        "par10": 10435.290545,
+        "solved": 1599,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 2403.1,
+        "gap_closed": 0.05086289880173569
+      }
+    },
+    "vbs": 6991.734992000001,
+    "vbs_solved": 1731,
+    "comparisons": [
+      {
+        "name_a": "Select(clf)",
+        "name_b": "Select(forest)",
+        "par10_a": 10435.290545,
+        "par10_b": 10095.6495285,
+        "difference": 339.64101650000003,
+        "ci_low": -57.328327449999996,
+        "ci_high": 731.0932811749997,
+        "p_value": 0.3211449812269298,
+        "n_differing": 1012,
+        "wins_a": 552,
+        "wins_b": 460,
+        "significant": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,538 @@
+[
+  {
+    "scenario": "SAT03-16_INDU",
+    "split": "random",
+    "methods": {
+      "SBS": {
+        "par10": 10126.8346995,
+        "solved": 1609,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 0.0,
+        "gap_closed": 0.0
+      },
+      "Static[par]": {
+        "par10": 10126.8346995,
+        "solved": 1609,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 0.7,
+        "gap_closed": 0.0
+      },
+      "Select(forest)": {
+        "par10": 9099.9379015,
+        "solved": 1653,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 679.1,
+        "gap_closed": 0.32754836968769685
+      },
+      "Presolve20+Select(forest)": {
+        "par10": 9042.0209865,
+        "solved": 1655,
+        "mean_size": 5.375,
+        "coverage": null,
+        "seconds": 7.5,
+        "gap_closed": 0.3460220771941749
+      },
+      "Presolve50+Select(forest)": {
+        "par10": 9062.2335405,
+        "solved": 1654,
+        "mean_size": 3.918,
+        "coverage": null,
+        "seconds": 7.7,
+        "gap_closed": 0.33957489659840434
+      },
+      "Presolve100+Select(forest)": {
+        "par10": 8969.8137705,
+        "solved": 1658,
+        "mean_size": 5.4985,
+        "coverage": null,
+        "seconds": 7.7,
+        "gap_closed": 0.3690539494587985
+      },
+      "Presolve250+Select(forest)": {
+        "par10": 9103.5257025,
+        "solved": 1653,
+        "mean_size": 6.6385,
+        "coverage": null,
+        "seconds": 7.6,
+        "gap_closed": 0.32640397195405646
+      },
+      "Presolve500+Select(forest)": {
+        "par10": 9330.8801705,
+        "solved": 1645,
+        "mean_size": 6.1775,
+        "coverage": null,
+        "seconds": 7.9,
+        "gap_closed": 0.25388491699191007
+      },
+      "ForestSched[par]": {
+        "par10": 9166.7001635,
+        "solved": 1651,
+        "mean_size": 3.181,
+        "coverage": null,
+        "seconds": 35.5,
+        "gap_closed": 0.30625326961790095
+      },
+      "Presolve50+ForestSched[par]": {
+        "par10": 9030.6566435,
+        "solved": 1656,
+        "mean_size": 5.329,
+        "coverage": null,
+        "seconds": 28.8,
+        "gap_closed": 0.34964695169906307
+      },
+      "Presolve100+ForestSched[par]": {
+        "par10": 8984.0791125,
+        "solved": 1658,
+        "mean_size": 6.438,
+        "coverage": null,
+        "seconds": 26.6,
+        "gap_closed": 0.36450374585096035
+      },
+      "Presolve250+ForestSched[par]": {
+        "par10": 9138.3495215,
+        "solved": 1652,
+        "mean_size": 7.1765,
+        "coverage": null,
+        "seconds": 24.2,
+        "gap_closed": 0.31529624899497694
+      },
+      "Presolve100+ConfSched(a=0.1)[par]": {
+        "par10": 8962.2326075,
+        "solved": 1658,
+        "mean_size": 5.8715,
+        "coverage": 0.9055,
+        "seconds": 1678.2,
+        "gap_closed": 0.371472106362027
+      }
+    },
+    "vbs": 6991.734992000001,
+    "vbs_solved": 1731,
+    "comparisons": [
+      {
+        "name_a": "Static[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 10126.8346995,
+        "par10_b": 9099.9379015,
+        "difference": 1026.896798,
+        "ci_low": 541.450501875,
+        "ci_high": 1531.2427422999997,
+        "p_value": 2.153233642423613e-27,
+        "n_differing": 1685,
+        "wins_a": 1250,
+        "wins_b": 435,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve20+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9042.0209865,
+        "par10_b": 9099.9379015,
+        "difference": -57.916914999999996,
+        "ci_low": -134.72593600000002,
+        "ci_high": -5.15481005,
+        "p_value": 3.5374815135339286e-17,
+        "n_differing": 1655,
+        "wins_a": 552,
+        "wins_b": 1103,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve50+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9062.2335405,
+        "par10_b": 9099.9379015,
+        "difference": -37.704361,
+        "ci_low": -92.872828625,
+        "ci_high": -6.386112150000002,
+        "p_value": 8.54191986601484e-09,
+        "n_differing": 1654,
+        "wins_a": 751,
+        "wins_b": 903,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve100+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 8969.8137705,
+        "par10_b": 9099.9379015,
+        "difference": -130.124131,
+        "ci_low": -251.62834186250004,
+        "ci_high": -30.174331474999992,
+        "p_value": 2.489304473027214e-24,
+        "n_differing": 1658,
+        "wins_a": 826,
+        "wins_b": 832,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve250+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9103.5257025,
+        "par10_b": 9099.9379015,
+        "difference": 3.587801000000003,
+        "ci_low": -131.391879,
+        "ci_high": 134.30119797499992,
+        "p_value": 2.7730667246164798e-14,
+        "n_differing": 1657,
+        "wins_a": 923,
+        "wins_b": 734,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve500+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9330.8801705,
+        "par10_b": 9099.9379015,
+        "difference": 230.94226900000004,
+        "ci_low": 38.21440345000001,
+        "ci_high": 431.38536765,
+        "p_value": 1.7987110561718553e-11,
+        "n_differing": 1658,
+        "wins_a": 946,
+        "wins_b": 712,
+        "significant": true
+      },
+      {
+        "name_a": "ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9166.7001635,
+        "par10_b": 9099.9379015,
+        "difference": 66.76226200000005,
+        "ci_low": -220.9423959375,
+        "ci_high": 358.6554201375,
+        "p_value": 6.508002430744071e-43,
+        "n_differing": 941,
+        "wins_a": 224,
+        "wins_b": 717,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve50+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9030.6566435,
+        "par10_b": 9099.9379015,
+        "difference": -69.281258,
+        "ci_low": -350.9270118625,
+        "ci_high": 216.42936941249997,
+        "p_value": 6.758821499513644e-06,
+        "n_differing": 1673,
+        "wins_a": 842,
+        "wins_b": 831,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve100+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 8984.0791125,
+        "par10_b": 9099.9379015,
+        "difference": -115.85878899999997,
+        "ci_low": -414.0931495375,
+        "ci_high": 185.82792709999958,
+        "p_value": 1.1286004531781114e-11,
+        "n_differing": 1676,
+        "wins_a": 901,
+        "wins_b": 775,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve250+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9138.3495215,
+        "par10_b": 9099.9379015,
+        "difference": 38.41161999999999,
+        "ci_low": -262.8885538125,
+        "ci_high": 349.13885487499977,
+        "p_value": 2.5937511900046144e-06,
+        "n_differing": 1674,
+        "wins_a": 974,
+        "wins_b": 700,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve100+ConfSched(a=0.1)[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 8962.2326075,
+        "par10_b": 9099.9379015,
+        "difference": -137.70529399999998,
+        "ci_low": -356.80343402500006,
+        "ci_high": 76.64975058749998,
+        "p_value": 2.4069348037127327e-13,
+        "n_differing": 1666,
+        "wins_a": 878,
+        "wins_b": 788,
+        "significant": false
+      }
+    ]
+  },
+  {
+    "scenario": "SAT03-16_INDU",
+    "split": "family",
+    "methods": {
+      "SBS": {
+        "par10": 10619.825758500001,
+        "solved": 1591,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 0.0,
+        "gap_closed": 0.0
+      },
+      "Static[par]": {
+        "par10": 10619.825758500001,
+        "solved": 1591,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 0.5,
+        "gap_closed": 0.0
+      },
+      "Select(forest)": {
+        "par10": 10095.6495285,
+        "solved": 1613,
+        "mean_size": 1.0,
+        "coverage": null,
+        "seconds": 395.5,
+        "gap_closed": 0.14447715444166545
+      },
+      "Presolve20+Select(forest)": {
+        "par10": 9933.7085935,
+        "solved": 1619,
+        "mean_size": 5.4635,
+        "coverage": null,
+        "seconds": 6.7,
+        "gap_closed": 0.18911245863396495
+      },
+      "Presolve50+Select(forest)": {
+        "par10": 9953.677546500001,
+        "solved": 1618,
+        "mean_size": 4.104,
+        "coverage": null,
+        "seconds": 6.9,
+        "gap_closed": 0.18360847477987152
+      },
+      "Presolve100+Select(forest)": {
+        "par10": 9931.5259025,
+        "solved": 1619,
+        "mean_size": 5.534,
+        "coverage": null,
+        "seconds": 7.0,
+        "gap_closed": 0.18971406734236712
+      },
+      "Presolve250+Select(forest)": {
+        "par10": 9883.283706499999,
+        "solved": 1621,
+        "mean_size": 6.691,
+        "coverage": null,
+        "seconds": 6.8,
+        "gap_closed": 0.20301092210836297
+      },
+      "Presolve500+Select(forest)": {
+        "par10": 10082.8271245,
+        "solved": 1614,
+        "mean_size": 6.606,
+        "coverage": null,
+        "seconds": 7.1,
+        "gap_closed": 0.1480113559887701
+      },
+      "ForestSched[par]": {
+        "par10": 9778.307977,
+        "solved": 1627,
+        "mean_size": 3.0675,
+        "coverage": null,
+        "seconds": 37.0,
+        "gap_closed": 0.23194507405111264
+      },
+      "Presolve50+ForestSched[par]": {
+        "par10": 9562.3778255,
+        "solved": 1635,
+        "mean_size": 5.3805,
+        "coverage": null,
+        "seconds": 28.6,
+        "gap_closed": 0.2914612673872312
+      },
+      "Presolve100+ForestSched[par]": {
+        "par10": 9461.997450500001,
+        "solved": 1639,
+        "mean_size": 6.3245,
+        "coverage": null,
+        "seconds": 26.0,
+        "gap_closed": 0.3191288152685747
+      },
+      "Presolve250+ForestSched[par]": {
+        "par10": 9522.6878045,
+        "solved": 1637,
+        "mean_size": 7.164,
+        "coverage": null,
+        "seconds": 23.6,
+        "gap_closed": 0.30240091128106056
+      },
+      "Presolve100+ConfSched(a=0.1)[par]": {
+        "par10": 9607.6499485,
+        "solved": 1633,
+        "mean_size": 5.887,
+        "coverage": 0.9105,
+        "seconds": 1678.7,
+        "gap_closed": 0.27898304511726457
+      }
+    },
+    "vbs": 6991.734992000001,
+    "vbs_solved": 1731,
+    "comparisons": [
+      {
+        "name_a": "Static[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 10619.825758500001,
+        "par10_b": 10095.6495285,
+        "difference": 524.17623,
+        "ci_low": 11.416828399999988,
+        "ci_high": 1030.4148201999994,
+        "p_value": 1.1962223657512029e-27,
+        "n_differing": 1660,
+        "wins_a": 1245,
+        "wins_b": 415,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve20+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9933.7085935,
+        "par10_b": 10095.6495285,
+        "difference": -161.940935,
+        "ci_low": -290.2178674875,
+        "ci_high": -59.33486517500003,
+        "p_value": 9.920727107791888e-14,
+        "n_differing": 1619,
+        "wins_a": 550,
+        "wins_b": 1069,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve50+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9953.677546500001,
+        "par10_b": 10095.6495285,
+        "difference": -141.971982,
+        "ci_low": -264.534676025,
+        "ci_high": -41.85667596250001,
+        "p_value": 2.4882990631362815e-07,
+        "n_differing": 1618,
+        "wins_a": 746,
+        "wins_b": 872,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve100+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9931.5259025,
+        "par10_b": 10095.6495285,
+        "difference": -164.12362600000003,
+        "ci_low": -312.5439685875,
+        "ci_high": -37.646448187500006,
+        "p_value": 2.8533177704014347e-18,
+        "n_differing": 1620,
+        "wins_a": 823,
+        "wins_b": 797,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve250+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 9883.283706499999,
+        "par10_b": 10095.6495285,
+        "difference": -212.36582199999998,
+        "ci_low": -402.36299852499997,
+        "ci_high": -40.83210135000004,
+        "p_value": 2.8234783358935865e-07,
+        "n_differing": 1624,
+        "wins_a": 940,
+        "wins_b": 684,
+        "significant": true
+      },
+      {
+        "name_a": "Presolve500+Select(forest)",
+        "name_b": "Select(forest)",
+        "par10_a": 10082.8271245,
+        "par10_b": 10095.6495285,
+        "difference": -12.822404000000024,
+        "ci_low": -238.98687352500002,
+        "ci_high": 210.88983586250004,
+        "p_value": 1.908658199979247e-05,
+        "n_differing": 1625,
+        "wins_a": 964,
+        "wins_b": 661,
+        "significant": false
+      },
+      {
+        "name_a": "ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9778.307977,
+        "par10_b": 10095.6495285,
+        "difference": -317.34155150000004,
+        "ci_low": -700.3504429999999,
+        "ci_high": 64.27092246249983,
+        "p_value": 1.0915316885043938e-12,
+        "n_differing": 948,
+        "wins_a": 329,
+        "wins_b": 619,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve50+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9562.3778255,
+        "par10_b": 10095.6495285,
+        "difference": -533.271703,
+        "ci_low": -920.6829664625001,
+        "ci_high": -147.24046271249998,
+        "p_value": 0.780077029870247,
+        "n_differing": 1658,
+        "wins_a": 909,
+        "wins_b": 749,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve100+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9461.997450500001,
+        "par10_b": 10095.6495285,
+        "difference": -633.652078,
+        "ci_low": -1019.3909778375,
+        "ci_high": -248.60303391250014,
+        "p_value": 0.06687457213722355,
+        "n_differing": 1660,
+        "wins_a": 961,
+        "wins_b": 699,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve250+ForestSched[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9522.6878045,
+        "par10_b": 10095.6495285,
+        "difference": -572.961724,
+        "ci_low": -969.0539172875001,
+        "ci_high": -177.99470745000005,
+        "p_value": 0.9034020997336479,
+        "n_differing": 1660,
+        "wins_a": 1030,
+        "wins_b": 630,
+        "significant": false
+      },
+      {
+        "name_a": "Presolve100+ConfSched(a=0.1)[par]",
+        "name_b": "Select(forest)",
+        "par10_a": 9607.6499485,
+        "par10_b": 10095.6495285,
+        "difference": -487.99958000000004,
+        "ci_low": -835.8573412375,
+        "ci_high": -147.95701332500013,
+        "p_value": 0.001603300161994691,
+        "n_differing": 1650,
+        "wins_a": 929,
+        "wins_b": 721,
+        "significant": true
+      }
+    ]
+  }
+]
