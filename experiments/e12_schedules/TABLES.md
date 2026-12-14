@@ -38,6 +38,25 @@ Paired vs Select(forest) (negative = better than the reference):
 - Presolve100+ForestSched[par]: -634 [-1,019, -249], p=0.067, n.s.
 - AutoHedge: -298 [-606, +1], p=0.03, n.s.
 
+## `indu_autosteps_rand.json` (random folds, feature steps: all, seed 0)
+
+| Method | PAR10 | solved | gap closed | mean size | coverage |
+|---|---:|---:|---:|---:|---:|
+| SBS | 10,127 | 1609 | 0.0% | 1.00 |  |
+| Presolve100+Select(forest) | 8,970 | 1658 | 36.9% | 5.50 |  |
+| Presolve100+Committee(share=0.5) | 9,137 | 1651 | 31.6% | 5.93 |  |
+| AutoSteps[select] | 8,831 | 1660 | 41.3% | 5.50 |  |
+| AutoSteps[sched] | 8,620 | 1670 | 48.1% | 6.37 |  |
+| AutoSteps[committee] | 8,856 | 1659 | 40.5% | 5.93 |  |
+| VBS | 6,992 | 1731 | 100% | 1 | |
+
+Paired vs Presolve100+Select(forest) (negative = better than the reference):
+
+- Presolve100+Committee(share=0.5): +167 [-22, +373], p=0.03, n.s.
+- AutoSteps[select]: -138 [-338, +57], p=1.9e-108, n.s.
+- AutoSteps[sched]: -350 [-662, -39], p=2.5e-38, significant
+- AutoSteps[committee]: -114 [-356, +126], p=5.9e-96, n.s.
+
 ## `indu_balanced.json` (family folds, feature steps: all, seed 0)
 
 | Method | PAR10 | solved | gap closed | mean size | coverage |
