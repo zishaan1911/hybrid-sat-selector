@@ -235,12 +235,26 @@ def paired_comparison(
     consistent). PAR10 differences are dominated by a handful of timeout flips, so the
     mean is skewed and the rank test guards against a "win" that rests on one instance.
     """
-    from scipy.stats import wilcoxon
-
     cost = par_cost_matrix(scenario, k=k)
     rows = np.arange(scenario.n_instances)
     a = cost[rows, np.asarray(choices_a, dtype=int)]
     b = cost[rows, np.asarray(choices_b, dtype=int)]
+    return paired_costs(a, b, name_a, name_b, n_boot=n_boot, seed=seed)
+
+
+def paired_costs(
+    a: np.ndarray,
+    b: np.ndarray,
+    name_a: str = "a",
+    name_b: str = "b",
+    n_boot: int = 10_000,
+    seed: int = 0,
+) -> PairedComparison:
+    """`paired_comparison` on per-instance costs directly (e.g. of two schedules)."""
+    from scipy.stats import wilcoxon
+
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
     delta = a - b
 
     rng = np.random.default_rng(seed)

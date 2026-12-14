@@ -1,0 +1,196 @@
+"""E12: per-instance solver schedules, and conformal candidate sets under family shift.
+
+Exploration script (development scenarios only: SAT18-EXP and SAT03-16_INDU). SAT20-MAIN
+is held back for a pre-registered confirmation once the configuration is frozen.
+
+Every method plans a schedule per test instance inside the same outer folds (ASlib's
+random folds, or family-held-out folds), and the plans are scored exactly on the recorded
+runtimes, with feature extraction charged where the plan probes features. Reports PAR10,
+solved count, gap closed between SBS and VBS, mean schedule size and, for conformal
+methods, empirical coverage of a near-best solver.
+
+    python scripts/e12_schedules.py --scenario data/SAT18-EXP --split family
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from hydrasat.data.scenario import Scenario
+from hydrasat.eval.crossval import fold_indices
+from hydrasat.eval.diagnostics import paired_costs
+from hydrasat.eval.splits import family_folds
+from hydrasat.schedules.core import schedule_costs, schedule_size
+from hydrasat.schedules.methods import (
+    SBS,
+    Context,
+    ForestSchedule,
+    Select,
+    Static,
+    Sunny,
+)
+
+
+def methods(grid: str):
+    base = [
+        SBS(),
+        Static(),
+        Select("clf"),
+        Select("forest"),
+        Select("forest", presolve=100),
+        Sunny(),
+        ForestSchedule(),
+    ]
+    conformal = [ForestSchedule(alpha=a) for a in (0.05, 0.1, 0.2, 0.3)]
+    conformal += [ForestSchedule(alpha=a, adaptive=True) for a in (0.1, 0.2)]
+    conformal += [ForestSchedule(alpha=0.1, presolve=100), ForestSchedule(presolve=100)]
+    par = [Static("par"), ForestSchedule(objective="par")]
+    par += [ForestSchedule(alpha=a, objective="par") for a in (0.05, 0.1, 0.2)]
+    par += [ForestSchedule(alpha=0.1, adaptive=True, objective="par")]
+    if grid == "par":
+        return [SBS(), Select("forest"), *par]
+    if grid == "presolve":
+        # Budget sweep for the hedge-before-probing effect, with and without a
+        # per-instance schedule after probing (PAR10 objective).
+        sweep = [SBS(), Static("par"), Select("forest")]
+        sweep += [Select("forest", presolve=t) for t in (20, 50, 100, 250, 500)]
+        sweep += [ForestSchedule(objective="par")]
+        sweep += [ForestSchedule(presolve=t, objective="par") for t in (50, 100, 250)]
+        sweep += [ForestSchedule(alpha=0.1, presolve=100, objective="par")]
+        return sweep
+    if grid == "clf":
+        return [SBS(), Select("forest"), Select("clf")]
+    if grid == "balanced":
+        out = [SBS(), Select("forest")]
+        for t in (20, 50, 100, 250, 500):
+            out += [Select("forest", presolve=t), Select("forest", presolve=t, balanced=True)]
+        out += [ForestSchedule(objective="par"),
+                ForestSchedule(presolve=100, objective="par", balanced=True)]
+        return out
+    return base + (conformal + par if grid == "full" else conformal[:2])
+
+
+def splits_for(scenario: Scenario, split: str):
+    if split == "random":
+        return fold_indices(scenario)
+    folds = family_folds(scenario)
+    return [(np.flatnonzero(folds != f), np.flatnonzero(folds == f)) for f in np.unique(folds)]
+
+
+def run(scenario: Scenario, split: str, grid: str, skip: frozenset = frozenset()) -> dict:
+    ctx = Context(scenario, grouped=split == "family")
+    folds = splits_for(scenario, split)
+    n = scenario.n_instances
+    vbs = ctx.cost.min(axis=1)
+    out: dict = {"scenario": scenario.name, "split": split, "methods": {}}
+    per_instance = {}
+    for factory in methods(grid):
+        name = factory.name
+        if name in skip:
+            continue
+        cost = np.zeros(n)
+        hit = np.zeros(n, dtype=bool)
+        size = np.zeros(n)
+        covered = np.full(n, np.nan)
+        t0 = time.time()
+        for train, test in folds:
+            m = type(factory)(**_kwargs(factory)).fit(ctx, train)
+            plans = m.plan(test)
+            c, h = schedule_costs(
+                scenario.runtime, scenario.solved, plans, test, scenario.cutoff, ctx.feature_cost, ctx.k
+            )
+            cost[test], hit[test] = c, h
+            size[test] = [schedule_size(p) for p in plans]
+            if isinstance(m, ForestSchedule) and m.alpha is not None:
+                sets = m.candidate_sets(test)
+                good = m._good(test)
+                covered[test] = [good[j, s].any() for j, s in enumerate(sets)]
+                no_feat = ~ctx.has_features[test]
+                covered[test[no_feat]] = np.nan
+        per_instance[name] = cost
+        out["methods"][name] = {
+            "par10": float(cost.mean()),
+            "solved": int(hit.sum()),
+            "mean_size": float(size.mean()),
+            "coverage": None if np.isnan(covered).all() else float(np.nanmean(covered)),
+            "seconds": round(time.time() - t0, 1),
+        }
+        print(f"  {name:<40} PAR10 {cost.mean():>9,.0f}  solved {hit.sum():>4}/{n}  "
+              f"size {size.mean():4.2f}" + (f"  cov {np.nanmean(covered):.3f}" if not np.isnan(covered).all() else "")
+              + f"  ({time.time() - t0:.0f}s)", flush=True)
+
+    sbs = per_instance["SBS"].mean()
+    for name, rec in out["methods"].items():
+        rec["gap_closed"] = float((sbs - rec["par10"]) / (sbs - vbs.mean()))
+    out["vbs"] = float(vbs.mean())
+    out["vbs_solved"] = int(np.isfinite(ctx.times).any(axis=1).sum())
+
+    ref = "Select(forest)"
+    out["comparisons"] = []
+    for name, cost in per_instance.items():
+        if name in (ref, "SBS"):
+            continue
+        r = paired_costs(cost, per_instance[ref], name, ref)
+        out["comparisons"].append(r.to_dict())
+    return out
+
+
+def _kwargs(m) -> dict:
+    if isinstance(m, Select):
+        return {"model": m.model, "presolve": m.presolve, "balanced": m.balanced}
+    if isinstance(m, ForestSchedule):
+        return {"alpha": m.alpha, "adaptive": m.adaptive, "presolve": m.presolve,
+                "good_factor": m.good_factor, "n_inner": m.n_inner, "objective": m.objective,
+                "balanced": m.balanced}
+    if isinstance(m, Static):
+        return {"objective": m.objective}
+    if isinstance(m, Sunny):
+        return {"k": m.k, "max_size": m.max_size}
+    return {}
+
+
+def table(result: dict) -> str:
+    lines = [f"### {result['scenario']} - {result['split']} folds", "",
+             "| Method | PAR10 | solved | gap closed | mean size | coverage |", "|---|---:|---:|---:|---:|---:|"]
+    for name, r in result["methods"].items():
+        cov = "" if r["coverage"] is None else f"{r['coverage']:.3f}"
+        lines.append(f"| {name} | {r['par10']:,.0f} | {r['solved']} | {100 * r['gap_closed']:.1f}% | "
+                     f"{r['mean_size']:.2f} | {cov} |")
+    lines.append(f"| VBS | {result['vbs']:,.0f} | {result['vbs_solved']} | 100% | 1 | |")
+    lines += ["", "Paired vs Select(forest) (negative = better than selection):", ""]
+    for c in result["comparisons"]:
+        sig = "significant" if c["significant"] else "n.s."
+        lines.append(f"- {c['name_a']}: {c['difference']:+,.0f} [{c['ci_low']:+,.0f}, {c['ci_high']:+,.0f}], "
+                     f"p={c['p_value']:.2g}, {sig}")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scenario", required=True)
+    ap.add_argument("--split", choices=["random", "family", "both"], default="both")
+    ap.add_argument("--grid", choices=["small", "full", "par", "presolve", "balanced", "clf"], default="full")
+    ap.add_argument("--out")
+    ap.add_argument("--skip", default="", help="comma-separated method names to leave out")
+    args = ap.parse_args()
+    if "SAT20" in args.scenario:
+        raise SystemExit("SAT20-MAIN is reserved for the pre-registered confirmation (E13).")
+    scenario = Scenario.load(args.scenario)
+    results = []
+    for split in (["random", "family"] if args.split == "both" else [args.split]):
+        print(f"== {scenario.name} / {split}", flush=True)
+        r = run(scenario, split, args.grid, frozenset(filter(None, args.skip.split(","))))
+        print(table(r), flush=True)
+        results.append(r)
+    if args.out:
+        Path(args.out).write_text(json.dumps(results, indent=2), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
